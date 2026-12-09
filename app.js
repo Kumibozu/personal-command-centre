@@ -426,3 +426,42 @@ initCommandCentreV3();
  // Daily routine items and training should appear on the planner's existing weekly grid too.
  const originalDraw=window.__ccV3Draw;
 })();
+
+
+/* V4.1: event management and reusable meal templates */
+(function(){
+ const $e=s=>document.querySelector(s);
+ if(!Array.isArray(data.recipes))data.recipes=[];
+ function eventForm(ev){
+  const v=ev||{title:"",date:dayKey(),time:"",notes:""};
+  openModal(ev?"Edit calendar event":"Add calendar event",'<label>Event</label><input class="field" id="evTitle" value="'+esc(v.title)+'"><label>Date</label><input class="field" id="evDate" type="date" value="'+esc(v.date||dayKey())+'"><label>Time</label><input class="field" id="evTime" type="time" value="'+esc(v.time||"")+'"><label>Notes</label><textarea class="field" id="evNotes" rows="2">'+esc(v.notes||"")+'</textarea><div class="btnrow" style="margin-top:14px"><button class="btn primary" id="evSave">Save event</button>'+(ev?'<button class="btn danger" id="evDelete">Delete</button>':"")+'</div>');
+  $e("#evSave").onclick=()=>{const title=$e("#evTitle").value.trim(),date=$e("#evDate").value;if(!title||!date)return alert("Enter an event name and date.");const val={title,date,time:$e("#evTime").value,notes:$e("#evNotes").value.trim()};if(ev)Object.assign(ev,val);else data.calendar.push({id:uid(),...val});if(save())closeModal()};
+  if(ev)$e("#evDelete").onclick=()=>{if(confirm("Delete this calendar event?")){data.calendar=data.calendar.filter(z=>z.id!==ev.id);if(save())closeModal()}};
+ }
+ $e("#addEvent").onclick=()=>eventForm();
+ function eventHistory(){
+  const host=$e("#eventList");if(!host)return;
+  const events=(data.calendar||[]).slice().sort((a,b)=>(a.date+" "+(a.time||"")).localeCompare(b.date+" "+(b.time||"")));
+  host.innerHTML=events.length?events.map(ev=>'<div class="dash-line"><span><strong>'+esc(ev.date)+'</strong> '+esc(ev.time||"")+' · '+esc(ev.title)+(ev.notes?'<div class="small">'+esc(ev.notes)+'</div>':"")+'</span><span class="inline-actions"><button class="dash-action" data-event-edit="'+ev.id+'">Edit</button><button class="dash-action" data-event-del="'+ev.id+'">×</button></span></div>').join(""):'<div class="small">No calendar events yet.</div>';
+  host.querySelectorAll("[data-event-edit]").forEach(b=>b.onclick=()=>{const ev=data.calendar.find(z=>z.id===b.dataset.eventEdit);if(ev)eventForm(ev)});
+  host.querySelectorAll("[data-event-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete this event?")){data.calendar=data.calendar.filter(z=>z.id!==b.dataset.eventDel);save()}});
+ }
+ function recipePanel(){
+  const host=$e("#nutrition");if(!host||$e("#recipePanel"))return;
+  const card=document.createElement("div");card.className="card";card.id="recipePanel";card.innerHTML='<div class="row between"><h3>Saved meals & recipes</h3><button class="dash-action" id="recipeNew">＋ Save recipe</button></div><div id="recipeList"></div>';
+  host.appendChild(card);
+  $e("#recipeNew").onclick=()=>openModal("Save a recipe",'<label>Recipe name</label><input class="field" id="rName"><label>Calories</label><input class="field" id="rKcal" type="number"><div class="formrow"><div><label>Protein (g)</label><input class="field" id="rProtein" type="number"></div><div><label>Carbs (g)</label><input class="field" id="rCarbs" type="number"></div><div><label>Fat (g)</label><input class="field" id="rFat" type="number"></div></div><label>Ingredients and quantities</label><textarea class="field" id="rIngredients"></textarea><button class="btn primary" id="rSave">Save recipe</button>');
+  $e("#rSave").onclick=()=>{const name=$e("#rName").value.trim();if(!name)return alert("Enter a recipe name.");data.recipes.push({id:uid(),name,kcal:+$e("#rKcal").value||0,protein:+$e("#rProtein").value||0,carbs:+$e("#rCarbs").value||0,fat:+$e("#rFat").value||0,ingredients:$e("#rIngredients").value});if(save())closeModal()};
+ }
+ function drawRecipes(){
+  const host=$e("#recipeList");if(!host)return;
+  host.innerHTML=data.recipes.length?data.recipes.map(r=>'<div class="dash-line"><span><strong>'+esc(r.name)+'</strong><div class="small">'+r.kcal+' kcal · '+r.protein+'g P · '+r.carbs+'g C · '+r.fat+'g F</div><div class="small">'+esc(r.ingredients||"")+'</div></span><span class="inline-actions"><button class="dash-action" data-recipe-use="'+r.id+'">Log today</button><button class="dash-action" data-recipe-del="'+r.id+'">×</button></span></div>').join(""):'<div class="small">Save frequently prepared meals here to log them again in one tap.</div>';
+  host.querySelectorAll("[data-recipe-use]").forEach(b=>b.onclick=()=>{const r=data.recipes.find(z=>z.id===b.dataset.recipeUse);if(r){data.mealLog.push({id:uid(),name:r.name,date:dayKey(),kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,ingredients:r.ingredients});save()}});
+  host.querySelectorAll("[data-recipe-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete this saved recipe?")){data.recipes=data.recipes.filter(z=>z.id!==b.dataset.recipeDel);save()}});
+ }
+ const prevSave=save;
+ save=function(){prevSave();eventHistory();drawRecipes()};
+ const prevShow=showView;
+ showView=function(v){prevShow(v);eventHistory();drawRecipes()};
+ eventHistory();recipePanel();drawRecipes();
+})();
