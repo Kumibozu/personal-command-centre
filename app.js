@@ -268,3 +268,161 @@ drawExerciseHistory();
 draw();
 }
 initCommandCentreV3();
+
+/* V4: integrated dashboard, linked planner, actionable tracking and quick capture */
+(function initV4(){
+ const $q=s=>document.querySelector(s);
+ const money=n=>"$"+(Number(n)||0).toLocaleString("en-AU",{maximumFractionDigits:0});
+ const pct=(a,b)=>b>0?Math.min(100,Math.max(0,a/b*100)):0;
+ const go=v=>{showView(v);document.querySelectorAll(".view").forEach(x=>{if(x.id===v)x.scrollIntoView({block:"start",behavior:"smooth"})})};
+ const ensure=()=>{
+  if(!data.nutritionTargets)data.nutritionTargets={kcal:2500,protein:140,carbs:328,fat:70};
+  if(!data.financeSettings)data.financeSettings={weeklySavings:1000};
+  if(!Array.isArray(data.recipes))data.recipes=[];
+  data.projects.forEach(p=>{if(!p.priority)p.priority="Normal";if(!p.status)p.status="Active"});
+ };
+ ensure();
+ function quickAdd(){
+  openModal("Quick add",'<div class="filter-grid">'+[
+   ["Task","tasks"],["Calendar event","planner"],["Expense or saving","finance"],["Meal","nutrition"],["Note","notes"],["Project","projects"],["Gym result","progress"]
+  ].map(x=>'<button class="btn" data-quick="'+x[1]+'">'+x[0]+'</button>').join("")+'</div>');
+  $q("#modalBody").querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>{
+   const v=b.dataset.quick;closeModal();go(v);
+   if(v==="tasks")taskForm();else if(v==="projects")projectForm();else if(v==="planner")$q("#addEvent").click();
+   else if(v==="finance")$q("#vFinAmount").focus();else if(v==="nutrition")$q("#vMealName").focus();
+   else if(v==="notes")$q("#vNoteTitle").focus();else if(v==="progress")$q("#vExerciseName").focus();
+  });
+ }
+ $q("#quickAdd").addEventListener("click",quickAdd);
+ function dueTasks(){return data.tasks.filter(t=>t.dueDate&&!isDone(t)&&t.dueDate>=dayKey()).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,4)}
+ function habitStats(){
+  const today=data.habitLog[dayKey()]||{},done=data.habits.filter(h=>today[h.id]).length;
+  let streak=0;for(let i=0;i<365;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dayKey(d),log=data.habitLog[k]||{};if(data.habits.length&&data.habits.every(h=>log[h.id]))streak++;else if(i===0)continue;else break}
+  return {done,total:data.habits.length,streak};
+ }
+ function renderDashboard(){
+  const host=$q("#commandDashboard");if(!host)return;
+  const f=data.savings||{},fs=data.financeSettings||{},nt=data.nutritionTargets||{};
+  const hPct=pct(+f.houseSaved,+f.houseTarget),ePct=pct(+f.emergencySaved,+f.emergencyTarget);
+  const meals=(data.mealLog||[]).filter(m=>m.date===dayKey());
+  const sums={kcal:0,protein:0,carbs:0,fat:0};meals.forEach(m=>Object.keys(sums).forEach(k=>sums[k]+=Number(m[k])||0));
+  const hs=habitStats(),tasks=dueTasks(),weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay());weekStart.setHours(0,0,0,0);
+  const tx=(data.financeLog||[]).filter(x=>x.date>=dayKey(new Date(weekStart)));
+  const saved=tx.filter(x=>x.type==="saving").reduce((s,x)=>s+x.amount,0);
+  const workout=gymDayLabel(gymSchedule()[new Date().getDay()]);
+  host.innerHTML='<div class="section-head"><h2>Personal dashboard</h2><span class="small">Live overview</span></div>'+
+   '<div class="dash-grid">'+
+   '<div class="dash-card"><h3>House deposit</h3><div class="dash-value">'+money(f.houseSaved)+'</div><div class="small">of '+money(f.houseTarget)+'</div><div class="dash-progress"><span style="width:'+hPct+'%"></span></div><div class="small">'+Math.round(hPct)+'% complete</div></div>'+
+   '<div class="dash-card"><h3>Emergency fund</h3><div class="dash-value">'+money(f.emergencySaved)+'</div><div class="small">of '+money(f.emergencyTarget)+'</div><div class="dash-progress"><span style="width:'+ePct+'%"></span></div><div class="small">'+Math.round(ePct)+'% complete</div></div>'+
+   '<div class="dash-card"><h3>Nutrition today</h3><div class="dash-value">'+Math.round(sums.kcal)+' <span class="small">kcal</span></div><div class="small">'+Math.round(sums.protein)+'g protein · '+Math.round(sums.carbs)+'g carbs · '+Math.round(sums.fat)+'g fat</div><div class="dash-progress"><span style="width:'+pct(sums.kcal,nt.kcal)+'%"></span></div><button class="dash-action" data-go="nutrition">Open nutrition</button></div>'+
+   '<div class="dash-card"><h3>Habits today</h3><div class="dash-value">'+hs.done+'/'+hs.total+'</div><div class="small">'+(hs.total?Math.round(hs.done/hs.total*100):0)+'% complete · '+hs.streak+' day streak</div><div class="dash-progress"><span style="width:'+pct(hs.done,hs.total)+'%"></span></div><button class="dash-action" data-go="habits">Open habits</button></div>'+
+   '<div class="dash-card"><h3>This week's savings</h3><div class="dash-value">'+money(saved)+'</div><div class="small">Target '+money(fs.weeklySavings||1000)+' · '+money(Math.max(0,(fs.weeklySavings||1000)-saved))+' to go</div><div class="dash-progress"><span style="width:'+pct(saved,fs.weeklySavings||1000)+'%"></span></div><button class="dash-action" data-go="finance">Open finance</button></div>'+
+   '<div class="dash-card"><h3>Today's training</h3><div class="dash-value">'+esc(workout)+'</div><div class="small">'+esc(gymDayDescription(gymSchedule()[new Date().getDay()]))+'</div><button class="dash-action" data-go="gym">Open workout</button></div></div>'+
+   '<div class="card"><div class="row between"><h3>Upcoming deadlines</h3><button class="dash-action" data-go="tasks">All tasks</button></div>'+
+   (tasks.length?tasks.map(t=>'<div class="dash-line"><span>'+esc(t.title)+'</span><strong>'+esc(t.dueDate)+'</strong></div>').join(""):'<div class="small">No upcoming task deadlines.</div>')+'</div>'+
+   '<div class="card"><div class="row between"><h3>Project overview</h3><button class="dash-action" data-go="projects">Projects</button></div>'+
+   data.projects.filter(p=>p.status!=="Completed").slice(0,4).map(p=>'<div class="dash-line"><span>'+esc(p.name)+'</span><strong>'+esc(p.priority||"Normal")+'</strong></div>').join("")+'</div>'+
+   '<div class="card"><div class="row between"><h3>Weekly review</h3><button class="dash-action" data-go="progress">Progress</button></div><div class="small">Savings logged this week: '+money(saved)+'. Habit completion today: '+hs.done+'/'+hs.total+'. Outstanding deadlines: '+tasks.length+'.</div></div>';
+  host.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+ }
+ // Enrich project metadata without changing existing project task IDs or completion.
+ const baseProjectForm=projectForm;
+ projectForm=function(p){
+  const v=p||{name:"",description:"",status:"Active",tasks:[],priority:"Normal",dueDate:"",link:""};
+  const old=v.tasks||[];
+  openModal(p?"Edit project":"New project",'<label>Project name</label><input class="field" id="pName" value="'+esc(v.name)+'"><label>Description</label><textarea class="field" id="pDesc" rows="3">'+esc(v.description||"")+'</textarea><div class="formrow"><div><label>Priority</label><select class="field" id="pPriority">'+["Low","Normal","High","Urgent"].map(s=>'<option '+((v.priority||"Normal")===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div><label>Target date</label><input class="field" id="pDue" type="date" value="'+esc(v.dueDate||"")+'"></div></div><label>Reference link</label><input class="field" id="pLink" type="url" placeholder="https://" value="'+esc(v.link||"")+'"><label>Status</label><select class="field" id="pStatus">'+["Active","On hold","Completed"].map(s=>'<option '+((v.status||"Active")===s?"selected":"")+'>'+s+'</option>').join("")+'</select><label>Project tasks (one per line)</label><textarea class="field" id="pTasks" rows="5">'+esc(old.map(t=>t.title).join("\n"))+'</textarea><div class="btnrow" style="margin-top:15px"><button class="btn primary" id="saveProject">Save project</button>'+(p?'<button class="btn danger" id="deleteProject">Delete</button>':"")+'</div>');
+  $q("#saveProject").onclick=()=>{const name=$q("#pName").value.trim();if(!name)return alert("Enter a project name.");const tasks=$q("#pTasks").value.split("\n").map(s=>s.trim()).filter(Boolean).map(title=>old.find(t=>t.title===title)||{id:uid(),title,done:false});const val={name,description:$q("#pDesc").value.trim(),priority:$q("#pPriority").value,dueDate:$q("#pDue").value,link:$q("#pLink").value.trim(),status:$q("#pStatus").value,tasks};if(p)Object.assign(p,val);else data.projects.push({id:uid(),...val});if(save())closeModal()};
+  if(p)$q("#deleteProject").onclick=()=>{if(confirm("Delete this project?")){data.projects=data.projects.filter(x=>x.id!==p.id);if(save())closeModal()}};
+ };
+ // Weekly savings target and forward estimate, with existing transactions retained.
+ function financeEnhance(){
+  const host=$q("#finance");if(!host||$q("#weeklySavingsTarget"))return;
+  const card=document.createElement("div");card.className="card";card.innerHTML='<h3>Weekly savings target & forecast</h3><label>Weekly savings target ($)</label><input class="field" id="weeklySavingsTarget" type="number" min="0"><div id="savingsForecast" class="small" style="margin-top:10px"></div>';
+  host.insertBefore(card,host.children[1]||null);
+  $q("#weeklySavingsTarget").value=data.financeSettings.weeklySavings||1000;
+  $q("#weeklySavingsTarget").onchange=()=>{data.financeSettings.weeklySavings=Math.max(0,+$q("#weeklySavingsTarget").value||0);save()};
+ }
+ function forecast(){
+  const f=data.savings||{},weekly=Number(data.financeSettings.weeklySavings)||0;
+  const hLeft=Math.max(0,(+f.houseTarget||0)-(+f.houseSaved||0)),eLeft=Math.max(0,(+f.emergencyTarget||0)-(+f.emergencySaved||0));
+  const weeks=weekly>0?Math.ceil(Math.max(hLeft,eLeft)/weekly):null;
+  const host=$q("#savingsForecast");if(host)host.textContent=weeks===null?"Set a weekly target above to estimate your timeline.":"At "+money(weekly)+" per week, the slower of the two goals is approximately "+weeks+" weeks away ("+Math.ceil(weeks/4.345)+" months), assuming contributions stay consistent.";
+ }
+ // Nutrition targets reflect the user's selected macro plan; all fields remain editable.
+ function nutritionEnhance(){
+  const host=$q("#nutrition");if(!host||$q("#nutritionTargetsCard"))return;
+  const card=document.createElement("div");card.className="card";card.id="nutritionTargetsCard";
+  card.innerHTML='<h3>Daily nutrition targets</h3><div class="formrow"><div><label>Calories</label><input class="field" id="ntKcal" type="number"></div><div><label>Protein (g)</label><input class="field" id="ntProtein" type="number"></div><div><label>Carbohydrates (g)</label><input class="field" id="ntCarbs" type="number"></div><div><label>Fat (g)</label><input class="field" id="ntFat" type="number"></div></div><button class="btn primary" id="ntSave">Save targets</button><div id="ntProgress" class="small" style="margin-top:10px"></div>';
+  host.insertBefore(card,host.children[1]||null);
+  ["Kcal","Protein","Carbs","Fat"].forEach(k=>$q("#nt"+k).value=data.nutritionTargets[k.toLowerCase()]||0);
+  $q("#ntSave").onclick=()=>{data.nutritionTargets={kcal:+$q("#ntKcal").value||0,protein:+$q("#ntProtein").value||0,carbs:+$q("#ntCarbs").value||0,fat:+$q("#ntFat").value||0};save()};
+ }
+ function macroProgress(){
+  const meals=(data.mealLog||[]).filter(m=>m.date===dayKey()),keys=["kcal","protein","carbs","fat"],s={};keys.forEach(k=>s[k]=meals.reduce((a,m)=>a+(Number(m[k])||0),0));
+  const host=$q("#ntProgress");if(host)host.innerHTML=keys.map(k=>'<div class="dash-line"><span>'+k.toUpperCase()+'</span><strong>'+Math.round(s[k])+' / '+(data.nutritionTargets[k]||0)+'</strong></div>').join("");
+ }
+ // Gym records: show per-exercise best, personal records and recent body-weight trend.
+ function gymHistoryEnhance(){
+  const host=$q("#progress");if(!host||$q("#gymHistoryInsights"))return;
+  const card=document.createElement("div");card.className="card";card.id="gymHistoryInsights";card.innerHTML='<h3>Strength and body-weight trends</h3><div id="gymPRs"></div><div id="bodyWeightTrend" class="small"></div>';
+  host.insertBefore(card,host.children[1]||null);
+ }
+ function drawGymInsights(){
+  const pr=$q("#gymPRs");if(!pr)return;
+  const groups={};(data.exerciseHistory||[]).forEach(x=>{const n=x.name.toLowerCase();if(!groups[n]||x.weight>groups[n].weight)groups[n]=x});
+  pr.innerHTML=Object.keys(groups).length?Object.values(groups).sort((a,b)=>b.weight-a.weight).slice(0,8).map(x=>'<div class="dash-line"><span>'+esc(x.name)+'</span><strong>'+x.weight+' kg × '+x.reps+'</strong></div>').join(""):'<div class="small">Log exercise results to build your personal records.</div>';
+  const bw=(data.bodyWeightHistory||[]).slice(-6);$q("#bodyWeightTrend").textContent=bw.length?"Recent body weight: "+bw.map(x=>x.weight+" kg").join(" → "):"Add body weight when logging a session to see your trend.";
+ }
+ // Planner combines manual events with dated tasks, routines and gym sessions.
+ function integratePlanner(){
+  const host=$q("#planner");if(!host||$q("#plannerIntegration"))return;
+  const card=document.createElement("div");card.className="card";card.id="plannerIntegration";card.innerHTML='<h3>Integrated weekly schedule</h3><div id="integratedWeek"></div>';
+  host.insertBefore(card,host.children[1]||null);
+ }
+ function drawIntegratedWeek(){
+  const host=$q("#integratedWeek");if(!host)return;
+  const base=new Date();base.setHours(12,0,0,0);base.setDate(base.getDate()-base.getDay());
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);return d});
+  host.innerHTML=days.map(d=>{
+   const key=dayKey(d),dow=d.getDay(),items=[];
+   data.routine.filter(r=>(r.days||[]).includes(dow)).forEach(r=>items.push({time:r.time,title:r.title,type:"Routine"}));
+   const gym=gymSchedule()[dow];if(gym!=="rest")items.push({time:"",title:gymDayLabel(gym),type:"Gym"});
+   data.tasks.filter(t=>t.dueDate===key&&!isDone(t)).forEach(t=>items.push({time:"",title:t.title,type:"Task"}));
+   (data.calendar||[]).filter(e=>e.date===key).forEach(e=>items.push({time:e.time||"",title:e.title,type:"Event"}));
+   return '<div class="dash-line"><strong>'+d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric"})+'</strong><span style="text-align:right">'+(items.length?items.sort((a,b)=>(a.time||"99").localeCompare(b.time||"99")).map(x=>'<span class="pill">'+esc(x.type)+'</span> '+(x.time?esc(x.time)+" ":"")+esc(x.title)).join("<br>"):'<span class="small">No items</span>')+'</span></div>';
+  }).join("");
+ }
+ // Universal search returns clickable destinations, not dead text.
+ const oldSearch=$q("#vSearch");
+ if(oldSearch)oldSearch.oninput=()=>{
+  const q=oldSearch.value.trim().toLowerCase(),host=$q("#vSearchResults");if(!q){host.innerHTML='<div class="small">Start typing to search your command centre.</div>';return}
+  const hits=[
+   ...data.tasks.filter(x=>(x.title+" "+(x.notes||"")).toLowerCase().includes(q)).map(x=>({label:"Task · "+x.title,view:"tasks",action:()=>editTask(x.id)})),
+   ...data.projects.filter(x=>(x.name+" "+(x.description||"")).toLowerCase().includes(q)).map(x=>({label:"Project · "+x.name,view:"projects",action:()=>{go("projects");editProject(x.id)}})),
+   ...data.routine.filter(x=>(x.title+" "+(x.detail||"")).toLowerCase().includes(q)).map(x=>({label:"Routine · "+x.title,view:"schedule",action:()=>{go("schedule");editRoutine(x.id)}})),
+   ...(data.notesV3||[]).filter(x=>(x.title+" "+x.body).toLowerCase().includes(q)).map(x=>({label:"Note · "+x.title,view:"notes"})),
+   ...(data.mealLog||[]).filter(x=>x.name.toLowerCase().includes(q)).map(x=>({label:"Meal · "+x.name,view:"nutrition"}))
+  ];
+  host.innerHTML=hits.length?hits.map((x,i)=>'<button class="btn" data-hit="'+i+'" style="display:block;width:100%;text-align:left;margin:5px 0">'+esc(x.label)+'</button>').join(""):'<div class="small">No matches.</div>';
+  host.querySelectorAll("[data-hit]").forEach(b=>b.onclick=()=>hits[+b.dataset.hit].action?hits[+b.dataset.hit].action():go(hits[+b.dataset.hit].view));
+  window.__ccSearchHits=hits;
+ };
+ // Add edit/delete actions to transactions and meals while preserving existing records.
+ function enhanceHistoryLists(){
+  const txhost=$q("#vFinHistory");if(txhost){txhost.innerHTML=(data.financeLog||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20).map(x=>'<div class="dash-line"><span>'+esc(x.date)+' · '+esc(x.description)+'</span><span>'+money(x.amount)+' <button class="dash-action" data-del-tx="'+x.id+'">×</button></span></div>').join("")||'<div class="small">No transactions recorded yet.</div>';txhost.querySelectorAll("[data-del-tx]").forEach(b=>b.onclick=()=>{if(confirm("Delete this transaction?")){data.financeLog=data.financeLog.filter(x=>x.id!==b.dataset.delTx);save()}})}
+  const mhost=$q("#vMealList");if(mhost){const meals=(data.mealLog||[]).filter(m=>m.date===dayKey());mhost.innerHTML=meals.map(x=>'<div class="dash-line"><span>'+esc(x.name)+' · '+(x.kcal||0)+' kcal · '+(x.protein||0)+'g P</span><button class="dash-action" data-del-meal="'+x.id+'">Delete</button></div>').join("")||'<div class="small">No meals logged today.</div>';mhost.querySelectorAll("[data-del-meal]").forEach(b=>b.onclick=()=>{if(confirm("Delete this meal entry?")){data.mealLog=data.mealLog.filter(x=>x.id!==b.dataset.delMeal);save()}})}
+  const shop=$q("#vShopList");if(shop){shop.innerHTML=(data.shoppingList||[]).map(x=>'<label class="v3-habit"><input type="checkbox" data-shop="'+x.id+'" '+(x.done?"checked":"")+'> '+esc(x.name)+' <button class="dash-action" type="button" data-shop-del="'+x.id+'">×</button></label>').join("")||'<div class="small">Your shopping list is empty.</div>';shop.querySelectorAll("[data-shop]").forEach(b=>b.onchange=()=>{const x=data.shoppingList.find(y=>y.id===b.dataset.shop);if(x){x.done=b.checked;save()}});shop.querySelectorAll("[data-shop-del]").forEach(b=>b.onclick=e=>{e.preventDefault();data.shoppingList=data.shoppingList.filter(x=>x.id!==b.dataset.shopDel);save()})}
+ }
+ // Keep existing v3 drawing and base rendering, then refresh enhancements.
+ const oldSave=save;
+ save=function(){oldSave();ensure();renderDashboard();forecast();macroProgress();drawGymInsights();drawIntegratedWeek();enhanceHistoryLists()};
+ const oldShow=showView;
+ showView=function(v){oldShow(v);renderDashboard();forecast();macroProgress();drawGymInsights();drawIntegratedWeek();enhanceHistoryLists()};
+ const oldRender=render;
+ render=function(){oldRender();ensure();renderDashboard();forecast();macroProgress();drawGymInsights();drawIntegratedWeek();enhanceHistoryLists()};
+ financeEnhance();nutritionEnhance();gymHistoryEnhance();integratePlanner();
+ // refresh after inserting the new panels
+ renderDashboard();forecast();macroProgress();drawGymInsights();drawIntegratedWeek();enhanceHistoryLists();
+ // Daily routine items and training should appear on the planner's existing weekly grid too.
+ const originalDraw=window.__ccV3Draw;
+})();
