@@ -64,6 +64,27 @@
 .dash-progress{height:6px;background:#101713;border-radius:9px;overflow:hidden;margin:7px 0}.dash-progress span{display:block;height:100%;background:var(--accent)}
 .inline-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.inline-actions button{font-size:11px;padding:5px 8px}
 @media(max-width:390px){.dash-grid{grid-template-columns:1fr}.quick-fab{right:13px}}
+
+body{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+.tabs.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;top:auto;width:min(100%,780px);padding:7px 10px calc(7px + env(safe-area-inset-bottom));border:1px solid var(--line);border-bottom:0;border-radius:17px 17px 0 0;background:rgba(12,17,14,.96);backdrop-filter:blur(18px);grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;z-index:15;box-shadow:0 -8px 28px #0005}
+.tabs.bottom-nav .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:51px;padding:4px 2px;font-size:10px;font-weight:600;border-radius:11px}.nav-icon{font-size:20px;line-height:1.1}
+.tabs.bottom-nav .tab.active{color:var(--accent);background:#273229;box-shadow:inset 0 0 0 1px #53614f}
+.more-group{margin:14px 0 20px}.more-group-title{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:var(--accent);font-weight:750;margin:0 3px 8px}
+.more-links{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.more-link{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);padding:13px;text-align:left}.more-link:last-child{border-bottom:0}
+.more-link-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--panel2);color:var(--accent);font-size:20px;flex:none}
+.more-link>span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1}.more-link strong{font-size:13px}.more-link small{font-size:11px;color:var(--muted)}.more-arrow{font-size:23px;color:var(--muted)}
+.effect-setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.effect-setting span{display:flex;flex-direction:column;gap:3px}.effect-setting strong{font-size:13px}.effect-setting small{font-size:11px;color:var(--muted)}.effect-setting input{width:21px;height:21px;accent-color:var(--accent);flex:none}
+button,.tab,.more-link{transition:transform .13s ease,filter .13s ease,background-color .16s ease,box-shadow .16s ease}button:active{transform:scale(.965);filter:brightness(1.15)}
+.task{transition:background-color .2s,border-color .2s,transform .2s,opacity .2s}.task.completing{animation:taskComplete .42s ease both;border-radius:10px;background:linear-gradient(90deg,#c4a46a20,transparent);border-color:#c4a46a88}
+.task input[type=checkbox]{transition:transform .18s,background-color .18s,box-shadow .18s}.task input:checked{box-shadow:0 0 0 4px #c4a46a20;animation:checkPop .28s cubic-bezier(.2,1.8,.4,1) both}
+.completion-burst{position:absolute;left:14px;top:50%;width:1px;height:1px;pointer-events:none;z-index:2}.completion-burst i{position:absolute;width:6px;height:6px;border-radius:2px;background:var(--burst-color,var(--accent));animation:burstOut .62s ease-out forwards}
+.tap-flash{animation:tapFlash .22s ease-out}.view.active{animation:viewEnter .2s ease-out}
+@keyframes taskComplete{0%{transform:scale(1)}35%{transform:scale(1.012)}100%{transform:scale(1)}}@keyframes checkPop{0%{transform:scale(.75)}65%{transform:scale(1.22)}100%{transform:scale(1)}}
+@keyframes burstOut{0%{transform:translate(0,0) scale(.3);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+@keyframes tapFlash{0%{filter:brightness(1)}40%{filter:brightness(1.22)}100%{filter:brightness(1)}}@keyframes viewEnter{from{opacity:.72;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(min-width:650px){.tabs.bottom-nav{position:fixed;top:auto;bottom:0}.shell{padding-bottom:100px}}
 </style>
 </head>
 <body>
@@ -72,7 +93,7 @@
     <div><div class="eyebrow">Personal operating system</div><h1>Command Centre</h1></div>
     <div class="date" id="todayDate"></div>
   </header>
-  <nav class="tabs" aria-label="Main navigation"><button class="tab active" data-view="home">Home</button><button class="tab" data-view="planner">Planner</button><button class="tab" data-view="tasks">Tasks</button><button class="tab" data-view="gym">Gym</button><button class="tab" data-view="projects">Projects</button><button class="tab" id="moreToggle" data-view="home">More ▾</button></nav><div class="more-menu" id="moreMenu"><button class="tab" data-view="finance">Finance</button><button class="tab" data-view="nutrition">Nutrition</button><button class="tab" data-view="habits">Habits</button><button class="tab" data-view="notes">Notes</button><button class="tab" data-view="search">Search</button><button class="tab" data-view="progress">Progress</button><button class="tab" data-view="settings">Settings</button><button class="tab" data-view="schedule">Routine</button></div>
+  <nav class="tabs bottom-nav" aria-label="Main navigation"><button class="tab active" data-view="home"><span class="nav-icon">⌂</span><span>Home</span></button><button class="tab" data-view="planner"><span class="nav-icon">▦</span><span>Planner</span></button><button class="tab" data-view="tasks"><span class="nav-icon">✓</span><span>Tasks</span></button><button class="tab" data-view="gym"><span class="nav-icon">▤</span><span>Gym</span></button><button class="tab" data-view="more"><span class="nav-icon">•••</span><span>More</span></button></nav>
   <main>
     <section class="view active" id="home">
       <div class="hero">
@@ -116,7 +137,13 @@
         <div class="btnrow" style="margin-top:12px"><button class="btn primary" id="saveReminders">Save reminders</button><button class="btn" id="requestNotifications">Allow notifications</button></div>
         <p class="small" id="notificationStatus" style="margin-top:10px"></p>
       </div>
-      <div class="card"><h3>Savings goals</h3><p class="small">Track your house deposit and emergency fund locally. These figures are not connected to your bank.</p><div class="formrow"><div><label for="houseTarget">House deposit target ($)</label><input class="field" id="houseTarget" type="number" min="0"></div><div><label for="houseSaved">House savings ($)</label><input class="field" id="houseSaved" type="number" min="0"></div><div><label for="emergencyTarget">Emergency fund target ($)</label><input class="field" id="emergencyTarget" type="number" min="0"></div><div><label for="emergencySaved">Emergency savings ($)</label><input class="field" id="emergencySaved" type="number" min="0"></div></div><button class="btn primary" id="saveSavings" style="margin-top:12px">Save savings goals</button><div id="savingsOverview" style="margin-top:14px"></div></div>
+      <div class="card"><h3>Interaction effects</h3><p class="small">Control the sounds and visual feedback used throughout the app.</p>
+<div class="effect-setting"><span><strong>Sound effects</strong><small>Soft clicks and completion chimes</small></span><input type="checkbox" id="soundEffectsEnabled" checked></div>
+<div class="effect-setting"><span><strong>Visual effects</strong><small>Button feedback, task animations and completion bursts</small></span><input type="checkbox" id="visualEffectsEnabled" checked></div>
+<div class="effect-setting"><span><strong>Haptic feedback</strong><small>Short vibration when completing a task (if supported)</small></span><input type="checkbox" id="hapticEffectsEnabled" checked></div>
+<div class="effect-setting"><span><strong>Reduced motion</strong><small>Use simpler transitions and disable celebratory movement</small></span><input type="checkbox" id="reducedMotionEnabled"></div>
+<button class="btn" id="testEffects" style="margin-top:10px">Preview effects</button><span class="small" id="effectsStatus" style="margin-left:8px"></span></div>
+<div class="card"><h3>Savings goals</h3><p class="small">Track your house deposit and emergency fund locally. These figures are not connected to your bank.</p><div class="formrow"><div><label for="houseTarget">House deposit target ($)</label><input class="field" id="houseTarget" type="number" min="0"></div><div><label for="houseSaved">House savings ($)</label><input class="field" id="houseSaved" type="number" min="0"></div><div><label for="emergencyTarget">Emergency fund target ($)</label><input class="field" id="emergencyTarget" type="number" min="0"></div><div><label for="emergencySaved">Emergency savings ($)</label><input class="field" id="emergencySaved" type="number" min="0"></div></div><button class="btn primary" id="saveSavings" style="margin-top:12px">Save savings goals</button><div id="savingsOverview" style="margin-top:14px"></div></div>
       <div class="card">
         <h3>Private on this phone</h3><p class="small">Tasks, completions, projects and settings are stored in this browser on this device. They are not uploaded to an account or synchronised. Clearing browser/site data can erase them.</p>
         <div class="btnrow"><button class="btn" id="exportData">Export backup</button><button class="btn" id="importData">Import backup</button><button class="btn danger" id="resetData">Reset all data</button></div>
@@ -134,7 +161,20 @@
   <section class="view" id="habits"><h2>Habit tracker</h2><button class="btn" id="vHabitAdd">+ Add habit</button><div class="card"><div id="vHabitStats"></div><div id="vHabitList"></div></div></section>
   <section class="view" id="notes"><h2>Notes and reference</h2><div class="card"><input class="field" id="vNoteTitle" placeholder="Title"><textarea class="field" id="vNoteBody" placeholder="Write a note"></textarea><button class="btn primary" id="vNoteAdd">Save note</button></div><div class="card" id="vNoteList"></div></section>
   <section class="view" id="search"><h2>Universal search</h2><div class="card"><input class="field" id="vSearch" placeholder="Search tasks, projects, routine, notes, meals and events"><div id="vSearchResults"></div></div></section>
-  </main>
+<section class="view" id="more">
+<div class="section-head"><h2>More</h2><span class="small">Your command centre</span></div>
+<div class="more-group"><div class="more-group-title">Manage</div><div class="more-links">
+<button class="more-link" data-open-view="projects"><span class="more-link-icon">▣</span><span><strong>Projects</strong><small>Goals, milestones and progress</small></span><span class="more-arrow">›</span></button>
+<button class="more-link" data-open-view="schedule"><span class="more-link-icon">◷</span><span><strong>Daily routine</strong><small>Daily rhythm and weekly gym split</small></span><span class="more-arrow">›</span></button>
+<button class="more-link" data-open-view="habits"><span class="more-link-icon">✳</span><span><strong>Habits</strong><small>Daily habits and consistency</small></span><span class="more-arrow">›</span></button>
+<button class="more-link" data-open-view="notes"><span class="more-link-icon">▤</span><span><strong>Notes</strong><small>Reference and saved information</small></span><span class="more-arrow">›</span></button></div></div>
+<div class="more-group"><div class="more-group-title">Track</div><div class="more-links">
+<button class="more-link" data-open-view="finance"><span class="more-link-icon">＄</span><span><strong>Finance</strong><small>Savings goals and transactions</small></span><span class="more-arrow">›</span></button>
+<button class="more-link" data-open-view="nutrition"><span class="more-link-icon">◉</span><span><strong>Nutrition</strong><small>Meals, macros and shopping list</small></span><span class="more-arrow">›</span></button>
+<button class="more-link" data-open-view="progress"><span class="more-link-icon">↗</span><span><strong>Progress</strong><small>Training history and statistics</small></span><span class="more-arrow">›</span></button></div></div>
+<div class="more-group"><div class="more-group-title">Tools</div><div class="more-links">
+<button class="more-link" data-open-view="search"><span class="more-link-icon">⌕</span><span><strong>Search</strong><small>Find anything in your app</small></span><span class="more-arrow">›</span></button>
+<button class="more-link" data-open-view="settings"><span class="more-link-icon">⚙</span><span><strong>Settings</strong><small>Privacy, backups and interaction effects</small></span><span class="more-arrow">›</span></button></div></div></section>  </main>
 </div>
 <button class="quick-fab" id="quickAdd" aria-label="Quick add">＋</button><div class="modal" id="modal"><div class="sheet"><div class="sheethead"><h2 id="modalTitle">Add</h2><button class="btn ghost" id="closeModal">✕</button></div><div id="modalBody"></div></div></div>
 <script src="app.js"></script>
