@@ -371,7 +371,7 @@ initCommandCentreV3();
   const pr=$q("#gymPRs");if(!pr)return;
   const groups={};(data.exerciseHistory||[]).forEach(x=>{const n=x.name.toLowerCase();if(!groups[n]||x.weight>groups[n].weight)groups[n]=x});
   pr.innerHTML=Object.keys(groups).length?Object.values(groups).sort((a,b)=>b.weight-a.weight).slice(0,8).map(x=>'<div class="dash-line"><span>'+esc(x.name)+'</span><strong>'+x.weight+' kg × '+x.reps+'</strong></div>').join(""):'<div class="small">Log exercise results to build your personal records.</div>';
-  const bw=(data.bodyWeightHistory||[]).slice(-6);$q("#bodyWeightTrend").textContent=bw.length?"Recent body weight: "+bw.map(x=>x.weight+" kg").join(" → "):"Add body weight when logging a session to see your trend.";
+  const bw=(data.bodyWeightHistory||[]).slice(-7);const plot=$q("#bodyWeightTrend");if(bw.length){const min=Math.min(...bw.map(x=>x.weight)),max=Math.max(...bw.map(x=>x.weight)),range=Math.max(1,max-min);plot.innerHTML='<div class="chart-bars">'+bw.map(x=>'<div class="chart-bar" style="height:'+Math.max(12,25+(x.weight-min)/range*65)+'%"><span>'+esc(x.date.slice(5))+'</span></div>').join("")+'</div><div class="small">Body weight history, kg: '+bw.map(x=>x.weight).join(" · ")+'</div>'}else plot.textContent="Add body weight when logging a session to see your trend.";
  }
  // Planner combines manual events with dated tasks, routines and gym sessions.
  function integratePlanner(){
@@ -496,7 +496,6 @@ initCommandCentreV3();
   const tx=$p("#vFinHistory");if(tx){tx.querySelectorAll("[data-del-tx]").forEach(b=>{const edit=document.createElement("button");edit.className="dash-action";edit.textContent="Edit";edit.onclick=()=>editTransaction(b.dataset.delTx);b.parentNode.insertBefore(edit,b)});}
   const meals=$p("#vMealList");if(meals){meals.querySelectorAll("[data-del-meal]").forEach(b=>{const edit=document.createElement("button");edit.className="dash-action";edit.textContent="Edit";edit.onclick=()=>editMeal(b.dataset.delMeal);b.parentNode.insertBefore(edit,b)});}
  }
- const baseGymInsights=drawGymInsights;drawGymInsights=function(){baseGymInsights();const plot=$p("#bodyWeightTrend");if(plot){const vals=(data.bodyWeightHistory||[]).slice(-7);if(vals.length){const min=Math.min(...vals.map(x=>x.weight)),max=Math.max(...vals.map(x=>x.weight)),range=Math.max(1,max-min);plot.innerHTML='<div class="chart-bars">'+vals.map(x=>'<div class="chart-bar" style="height:'+Math.max(12,25+(x.weight-min)/range*65)+'%"><span>'+esc(x.date.slice(5))+'</span></div>').join("")+'</div><div class="small">Body weight history, kg: '+vals.map(x=>x.weight).join(" · ")+'</div>'}}};
 const prevShow=showView;showView=function(v){prevShow(v);bindRecordEditors()};
  const prevRender=render;render=function(){prevRender();bindRecordEditors()};
  // Add a compact actual body-weight plot; measurements remain manually entered.
