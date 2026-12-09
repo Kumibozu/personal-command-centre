@@ -43,7 +43,7 @@ function save(){if(persist())render()}
 function dayKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function todayTasks(){const dow=new Date().getDay();return data.tasks.filter(t=>!t.days||t.days.includes(dow))}
 function isDone(t,date=dayKey()){return !!(t.done&&t.done[date])}
-function setDone(id,v){const t=data.tasks.find(x=>x.id===id);if(!t)return;t.done=t.done||{};if(v)t.done[dayKey()]=true;else delete t.done[dayKey()];save()}
+function setDone(id,v){const t=data.tasks.find(x=>x.id===id);if(!t)return;t.done=t.done||{};if(v)t.done[dayKey()]=true;else delete t.done[dayKey()];if(v&&window.ccTaskFeedback)window.ccTaskFeedback(id);save()}
 function currentGym(){const d=new Date().getDay(),v=gymSchedule()[d];return [["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d],gymDayLabel(v),gymDayDescription(v)]}
 function greeting(){const h=new Date().getHours();return h<12?"Good morning.":h<18?"Good afternoon.":"Good evening."}
 function fmtDate(){return new Intl.DateTimeFormat("en-AU",{weekday:"short",day:"numeric",month:"short",timeZone:"Australia/Brisbane"}).format(new Date())}
@@ -52,8 +52,9 @@ function safeDate(s){if(!s)return null;const d=new Date(s+"T12:00:00");return Nu
 function priorityRank(p){return ({Urgent:0,High:1,Normal:2,Low:3})[p]??2}
 function taskHTML(t){const due=safeDate(t.dueDate),late=due&&t.dueDate<dayKey()&&!isDone(t),dueText=due?due.toLocaleDateString("en-AU",{day:"numeric",month:"short"}):"";return '<div class="task '+(isDone(t)?"done":"")+'"><input type="checkbox" '+(isDone(t)?"checked":"")+' aria-label="Complete '+esc(t.title)+'" onchange="setDone(\''+esc(t.id)+'\',this.checked)"><div class="taskbody"><div class="taskname">'+esc(t.title)+'</div><div class="taskmeta">'+esc(t.category||"General")+' · '+esc(t.priority||"Normal")+(dueText?' · <span class="'+(late?"late":"")+'">'+(late?"Overdue · ":"Due ")+dueText+"</span>":"")+'</div>'+(t.notes?'<div class="small tasknotes">'+esc(t.notes)+'</div>':"")+'</div><div class="taskactions"><button class="btn ghost compact" onclick="editTask(\''+esc(t.id)+'\')">Edit</button><button class="btn ghost compact danger" onclick="deleteTask(\''+esc(t.id)+'\')">×</button></div></div>'}
 function routineHTML(r,edit=false){return '<div class="routine-item"><div class="routine-time">'+esc(r.time)+'</div><div style="flex:1"><strong>'+esc(r.title)+'</strong><div class="small">'+esc(r.detail)+'</div><div class="taskmeta">'+(r.days||DAYS.map((_,i)=>i)).map(i=>DAYS[i]).join(" · ")+'</div></div>'+(edit?'<button class="btn ghost compact" onclick="editRoutine(\''+esc(r.id)+'\')">Edit</button>':"")+'</div>'}
-function showView(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===v));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===v));if(v==="progress")renderProgress();if(v==="gym")renderGym()}
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+function showView(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===v));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===v));if(v==="progress")renderProgress();if(v==="gym")renderGym();window.scrollTo({top:0,behavior:document.documentElement.classList.contains("reduce-motion")?"auto":"smooth"})}
+document.querySelectorAll(".tab[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+document.querySelectorAll("[data-open-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.openView)));
 $("#taskFilter").addEventListener("change",render);$("#priorityFilter").addEventListener("change",render);
 function openModal(title,html){$("#modalTitle").textContent=title;$("#modalBody").innerHTML=html;$("#modal").classList.add("open")}
 function closeModal(){$("#modal").classList.remove("open")}
@@ -502,4 +503,20 @@ const prevShow=showView;showView=function(v){prevShow(v);bindRecordEditors()};
  const plot=$p("#bodyWeightTrend");
  if(plot){const vals=(data.bodyWeightHistory||[]).slice(-7);if(vals.length){const min=Math.min(...vals.map(x=>x.weight)),max=Math.max(...vals.map(x=>x.weight)),range=Math.max(1,max-min);plot.innerHTML='<div class="chart-bars">'+vals.map(x=>'<div class="chart-bar" style="height:'+Math.max(12,25+(x.weight-min)/range*65)+'%"><span>'+esc(x.date.slice(5))+'</span></div>').join("")+'</div><div class="small">Body weight history, kg: '+vals.map(x=>x.weight).join(" · ")+'</div>'}}
  bindRecordEditors();
+})();
+
+(function(){
+ const KEY="ccInteractionPrefs",defaults={sound:true,visual:true,haptic:true,reduced:false};
+ let prefs={...defaults};try{prefs={...defaults,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+ const ids={sound:"soundEffectsEnabled",visual:"visualEffectsEnabled",haptic:"hapticEffectsEnabled",reduced:"reducedMotionEnabled"};
+ const $=s=>document.querySelector(s);let audio=null;
+ function persist(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}}
+ function tone(freq=740,duration=.11,volume=.035){if(!prefs.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=audio||new C();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type="sine";o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(volume,audio.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration+.02)}catch(e){}}
+ function chime(){tone(587,.10,.035);setTimeout(()=>tone(784,.14,.035),75)}
+ Object.entries(ids).forEach(([k,id])=>{const el=$("#"+id);if(el){el.checked=!!prefs[k];el.addEventListener("change",()=>{prefs[k]=el.checked;persist();if(k==="reduced")document.documentElement.classList.toggle("reduce-motion",prefs.reduced);if(k==="sound"&&prefs.sound)tone(660,.07,.025)})}});
+ document.documentElement.classList.toggle("reduce-motion",prefs.reduced);
+ function burst(id){if(!prefs.visual||prefs.reduced)return;const input=Array.from(document.querySelectorAll(".task input[type=checkbox]")).find(x=>x.getAttribute("onchange")?.includes(id));const row=input?.closest(".task");if(!row)return;row.classList.remove("completing");void row.offsetWidth;row.classList.add("completing");const b=document.createElement("span");b.className="completion-burst";row.appendChild(b);for(let i=0;i<12;i++){const p=document.createElement("i"),a=2*Math.PI*i/12,d=22+(i%3)*7;p.style.setProperty("--dx",Math.cos(a)*d+"px");p.style.setProperty("--dy",Math.sin(a)*d+"px");p.style.setProperty("--burst-color",["#c4a46a","#8ea98e","#e9d6a5","#d88b7d"][i%4]);b.appendChild(p)}setTimeout(()=>b.remove(),700);setTimeout(()=>row.classList.remove("completing"),500)}
+ window.ccTaskFeedback=function(id){burst(id);chime();if(prefs.haptic&&navigator.vibrate)navigator.vibrate(24)};
+ $("#testEffects")?.addEventListener("click",()=>{chime();const b=$("#testEffects");if(prefs.visual&&!prefs.reduced){b.classList.remove("tap-flash");void b.offsetWidth;b.classList.add("tap-flash")}if(prefs.haptic&&navigator.vibrate)navigator.vibrate(18);$("#effectsStatus").textContent="Previewed";setTimeout(()=>$("#effectsStatus").textContent="",1600)});
+ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.id==="testEffects"||b.classList.contains("tab"))return;if(prefs.sound)tone(520,.035,.012)},{passive:true});
 })();
