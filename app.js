@@ -591,12 +591,12 @@ const prevShow=showView;showView=function(v){prevShow(v);bindRecordEditors()};
  function exportCard(hostId,title,kind){
   const host=q("#"+hostId);if(!host||q("#"+kind+"ExportCard"))return;
   const card=document.createElement("div");card.className="card";card.id=kind+"ExportCard";
-  card.innerHTML='<h3>'+title+'</h3><p class="small">Download clean, dated records for spreadsheet review or upload them into ChatGPT for analysis.</p><div class="btnrow"><button class="btn" data-export="'+kind+'-csv">Export CSV</button><button class="btn primary" data-export="'+kind+'-json">Export analysis JSON</button></div>';
+  card.innerHTML='<h3>'+title+'</h3><p class="small">Download clean, dated records for spreadsheet review or upload them into ChatGPT for analysis.</p><div class="btnrow"><button class="btn" data-export="'+kind+'-csv">Export CSV</button><button class="btn primary" data-export="'+kind+'-json">Export combined JSON</button></div>';
   host.appendChild(card);
   card.querySelectorAll("[data-export]").forEach(b=>b.onclick=()=>{
-   if(kind==="nutrition")dl("nutrition-meal-log-"+dayKey()+".csv",csv(nutritionRows()));
-   else if(kind==="exercise")dl("exercise-training-log-"+dayKey()+".csv",csv(exerciseRows()));
-   else dl("command-centre-fitness-analysis-"+dayKey()+".json",JSON.stringify(analysisPackage(),null,2),"application/json");
+   if(b.dataset.export.endsWith("-json"))dl("command-centre-fitness-analysis-"+dayKey()+".json",JSON.stringify(analysisPackage(),null,2),"application/json");
+   else if(kind==="nutrition")dl("nutrition-meal-log-"+dayKey()+".csv",csv(nutritionRows()));
+   else dl("exercise-training-log-"+dayKey()+".csv",csv(exerciseRows()));
   });
  }
  // The full backup remains unchanged; these focused exports are easier to analyse.
