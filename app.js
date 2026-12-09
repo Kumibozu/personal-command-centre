@@ -225,3 +225,39 @@ $("#importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{c
 $("#resetData").onclick=()=>{if(confirm("This permanently clears this app's local data on this device. Export a backup first. Continue?")){try{localStorage.removeItem(STORE);data=defaults();save()}catch(e){alert("Could not reset local storage.")}}};
 if("serviceWorker"in navigator&&location.protocol.startsWith("http")){navigator.serviceWorker.register("./sw.js").then(reg=>{reg.update().catch(()=>{});reg.addEventListener("updatefound",()=>{const worker=reg.installing;worker?.addEventListener("statechange",()=>{if(worker.state==="installed"&&navigator.serviceWorker.controller)console.info("A new Command Centre version is ready. Reload to update.")})})}).catch(e=>console.warn("Service worker registration failed",e))}
 render();scheduleReminderCheck();
+function initCommandCentreV3(){
+const d={calendar:[],financeLog:[],habits:[{id:"water",name:"Drink water"},{id:"sleep",name:"Meet sleep target"}],habitLog:{},mealLog:[],shoppingList:[],notesV3:[]};
+Object.keys(d).forEach(k=>{if(data[k]===undefined)data[k]=d[k]});
+let offset=0;
+function draw(){
+const start=new Date();start.setHours(12,0,0,0);start.setDate(start.getDate()-start.getDay()+offset*7);
+const days=Array.from({length:7},(_,i)=>{const x=new Date(start);x.setDate(x.getDate()+i);return x});
+$("#weekTitle").textContent=start.toLocaleDateString("en-AU",{day:"numeric",month:"short"})+" week";
+$("#weekDays").innerHTML=days.map(x=>"<div class=\"week-day\"><strong>"+DAYS[x.getDay()]+" "+x.getDate()+"</strong>"+data.calendar.filter(e=>e.date===dayKey(x)).map(e=>"<span class=\"week-event\">"+esc(e.title)+"</span>").join("")+"</div>").join("");
+$("#eventList").innerHTML=data.calendar.map(e=>"<p>"+esc(e.date)+" "+esc(e.title)+"</p>").join("");
+const tx=data.financeLog;const total=t=>tx.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
+$("#financeStats").innerHTML=["income","expense","saving"].map(t=>"<div class=\"card\"><strong>"+t+"</strong><div class=\"metric\">$"+total(t).toFixed(2)+"</div></div>").join("");
+const f=data.savings||{};["houseTarget","houseSaved","emergencyTarget","emergencySaved"].forEach(k=>$("#v"+k[0].toUpperCase()+k.slice(1)).value=f[k]||0);
+$("#fundProgress").textContent="House: $"+(f.houseSaved||0)+" / $"+(f.houseTarget||0)+" · Emergency: $"+(f.emergencySaved||0)+" / $"+(f.emergencyTarget||0);
+const meals=data.mealLog.filter(m=>m.date===dayKey());
+$("#nutritionStats").textContent="Today: "+meals.reduce((s,m)=>s+(m.kcal||0),0)+" kcal · "+meals.reduce((s,m)=>s+(m.protein||0),0)+"g protein";
+$("#vMealList").innerHTML=meals.map(m=>"<p>"+esc(m.name)+" · "+m.kcal+" kcal · "+m.protein+"g protein</p>").join("");
+$("#vShopList").innerHTML=data.shoppingList.map(x=>"<p>"+(x.done?"✓ ":"□ ")+esc(x.name)+"</p>").join("");
+const log=data.habitLog[dayKey()]||{};$("#vHabitStats").textContent=data.habits.filter(x=>log[x.id]).length+" / "+data.habits.length+" completed";
+$("#vHabitList").innerHTML=data.habits.map(x=>"<label class=\"v3-habit\"><input type=\"checkbox\" data-v3habit=\""+x.id+"\" "+(log[x.id]?"checked":"")+">"+esc(x.name)+"</label>").join("");
+$("#vNoteList").innerHTML=data.notesV3.map(x=>"<p><strong>"+esc(x.title)+"</strong><br>"+esc(x.body)+"</p>").join("");
+}
+$("#prevWeek").onclick=()=>{offset--;draw()};$("#nextWeek").onclick=()=>{offset++;draw()};
+$("#addEvent").onclick=()=>{openModal("Add event","<label>Event</label><input class=\"field\" id=\"v3title\"><label>Date</label><input class=\"field\" type=\"date\" id=\"v3date\" value=\""+dayKey()+"\"><label>Time</label><input class=\"field\" type=\"time\" id=\"v3time\"><button class=\"btn primary\" id=\"v3save\">Save</button>");$("#v3save").onclick=()=>{const title=$("#v3title").value.trim();if(!title)return;data.calendar.push({id:uid(),title,date:$("#v3date").value,time:$("#v3time").value});save();closeModal()}};
+$("#vSaveFunds").onclick=()=>{data.savings={houseTarget:+$("#vHouseTarget").value||0,houseSaved:+$("#vHouseSaved").value||0,emergencyTarget:+$("#vEmergencyTarget").value||0,emergencySaved:+$("#vEmergencySaved").value||0};save()};
+$("#vFinAdd").onclick=()=>{const amount=+$("#vFinAmount").value,description=$("#vFinDesc").value.trim();if(amount<=0||!description)return;data.financeLog.push({id:uid(),type:$("#vFinType").value,amount,description,date:$("#vFinDate").value||dayKey()});save()};
+$("#vMealAdd").onclick=()=>{const name=$("#vMealName").value.trim();if(!name)return;data.mealLog.push({id:uid(),name,date:dayKey(),kcal:+$("#vMealKcal").value||0,protein:+$("#vMealProtein").value||0,carbs:+$("#vMealCarbs").value||0,fat:+$("#vMealFat").value||0,ingredients:$("#vMealIngredients").value});save()};
+$("#vShopAdd").onclick=()=>{const name=$("#vShopItem").value.trim();if(name){data.shoppingList.push({id:uid(),name,done:false});save()}};
+$("#vHabitList").addEventListener("change",e=>{const id=e.target.dataset.v3habit;if(!id)return;data.habitLog[dayKey()]=data.habitLog[dayKey()]||{};data.habitLog[dayKey()][id]=e.target.checked;save()});
+$("#vHabitAdd").onclick=()=>{const name=prompt("Habit name");if(name)data.habits.push({id:uid(),name:name});save()};
+$("#vNoteAdd").onclick=()=>{const title=$("#vNoteTitle").value.trim(),body=$("#vNoteBody").value.trim();if(!title&&!body)return;data.notesV3.push({id:uid(),title:title||"Note",body});save()};
+$("#vSearch").oninput=()=>{const q=$("#vSearch").value.toLowerCase();const all=[...data.tasks.map(x=>"Task: "+x.title),...data.projects.map(x=>"Project: "+x.name),...data.routine.map(x=>"Routine: "+x.title),...data.notesV3.map(x=>"Note: "+x.title+" "+x.body)];$("#vSearchResults").innerHTML=all.filter(x=>x.toLowerCase().includes(q)).map(x=>"<p>"+esc(x)+"</p>").join("")};
+$("#moreToggle").onclick=()=>$("#moreMenu").classList.toggle("open");
+draw();
+}
+initCommandCentreV3();
