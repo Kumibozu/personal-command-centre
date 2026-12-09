@@ -221,10 +221,12 @@ function scheduleReminderCheck(){if(reminderTimer)clearInterval(reminderTimer);r
 function checkReminders(){if(!data.reminders.enabled||!("Notification"in window)||Notification.permission!=="granted")return;const d=new Date(),key=dayKey(),hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");for(const [k,title,body] of [["morning","Morning check-in","Check your priorities, food and plan for the day."],["afternoon","Afternoon progress check","Review what is done and what still matters today."],["evening","Evening routine check-in","Prepare for tomorrow, complete your checklist and wind down."]]){const target=data.reminders[k],last=data.lastReminder[k];if(target&&hm>=target&&last!==key){const [hh,mm]=target.split(":").map(Number),elapsed=d.getHours()*60+d.getMinutes()-(hh*60+mm);if(elapsed<=120){try{new Notification(title,{body,icon:"icon.svg",tag:k})}catch(e){console.warn(e)}}data.lastReminder[k]=key;persist()}}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkReminders()});
 $("#exportData").onclick=()=>{try{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="command-centre-backup-"+dayKey()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){alert("Backup export failed.")}};
+function importBackupText(raw){try{const x=JSON.parse(String(raw||"").replace(/^\\uFEFF/,"").trim());if(!x||!Array.isArray(x.tasks)||!Array.isArray(x.routine)||!Array.isArray(x.projects))throw Error("Missing required data");if(!confirm("Importing replaces your current tasks, routine, projects and settings. Export your current data first. Continue?"))return false;const previous=data;data=migrate(x);if(!persist()){data=previous;throw Error("Storage write failed")}render();alert("Backup imported successfully.");return true}catch(err){console.warn("Backup import failed",err);alert("Import failed. Choose a Command Centre JSON backup or paste its complete contents. Your existing data has been preserved.");return false}}
 $("#importData").onclick=()=>$("#importFile").click();
-$("#importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x||!Array.isArray(x.tasks)||!Array.isArray(x.routine)||!Array.isArray(x.projects))throw Error("Missing required data");if(!confirm("Importing replaces your current tasks, routine, projects and settings. Export your current data first. Continue?"))return;const previous=data;data=migrate(x);if(!persist()){data=previous;throw Error("Storage write failed")}render();alert("Backup imported successfully.")}catch(err){alert("Import failed: this file is invalid or could not be saved. Your existing data has been preserved.")}finally{e.target.value=""}};
+$("#importFile").onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{importBackupText(await f.text())}catch(err){alert("Could not read that file. Try the paste-backup option instead.")}finally{e.target.value=""}};
+$("#importPastedBackup")?.addEventListener("click",()=>{const box=$("#pasteBackup");if(!box?.value.trim()){alert("Paste the backup's complete JSON contents first.");return}if(importBackupText(box.value))box.value=""});
 $("#resetData").onclick=()=>{if(confirm("This permanently clears this app's local data on this device. Export a backup first. Continue?")){try{localStorage.removeItem(STORE);data=defaults();save()}catch(e){alert("Could not reset local storage.")}}};
-if("serviceWorker"in navigator&&location.protocol.startsWith("http")){navigator.serviceWorker.register("./sw.js").then(reg=>{reg.update().catch(()=>{});reg.addEventListener("updatefound",()=>{const worker=reg.installing;worker?.addEventListener("statechange",()=>{if(worker.state==="installed"&&navigator.serviceWorker.controller)console.info("A new Command Centre version is ready. Reload to update.")})})}).catch(e=>console.warn("Service worker registration failed",e))}
+if("serviceWorker"in navigator&&location.protocol.startsWith("http")){let refreshing=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(refreshing)return;refreshing=true;location.reload()});navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})});reg.addEventListener("updatefound",()=>{const worker=reg.installing;worker?.addEventListener("statechange",()=>{if(worker.state==="installed"&&navigator.serviceWorker.controller)console.info("Command Centre update installed; refreshing automatically.")})})}).catch(e=>console.warn("Service worker registration failed",e))}
 render();scheduleReminderCheck();
 function initCommandCentreV3(){
 const d={calendar:[],financeLog:[],habits:[{id:"water",name:"Drink water"},{id:"sleep",name:"Meet sleep target"}],habitLog:{},mealLog:[],shoppingList:[],notesV3:[]};
@@ -509,18 +511,40 @@ const prevShow=showView;showView=function(v){prevShow(v);bindRecordEditors()};
  const KEY="ccInteractionPrefs",defaults={sound:true,visual:true,haptic:true,reduced:false};
  let prefs={...defaults};try{prefs={...defaults,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
  const ids={sound:"soundEffectsEnabled",visual:"visualEffectsEnabled",haptic:"hapticEffectsEnabled",reduced:"reducedMotionEnabled"};
- const $=s=>document.querySelector(s);let audio=null,unlocking=null;
+ const $=s=>document.querySelector(s);let audio=null;
  function persist(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}}
- function getAudio(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!audio)audio=new C();return audio}
- async function unlockAudio(){if(!prefs.sound)return false;try{const ctx=getAudio();if(!ctx)return false;if(ctx.state!=="running"){unlocking=ctx.resume();await unlocking}return ctx.state==="running"}catch(e){return false}}
- // Create/resume the audio context directly from the first physical interaction.
- document.addEventListener("pointerdown",()=>{if(prefs.sound)unlockAudio()},{passive:true});
- async function tone(freq=740,duration=.14,volume=.12){if(!prefs.sound)return false;try{const ctx=getAudio();if(!ctx)return false;if(ctx.state!=="running")await ctx.resume();if(ctx.state!=="running")return false;const start=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.setValueAtTime(freq,start);g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(volume,start+.018);g.gain.exponentialRampToValueAtTime(.0001,start+duration);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+duration+.025);return true}catch(e){return false}}
- async function chime(){const played=await tone(523,.18,.16);if(played){setTimeout(()=>tone(659,.18,.16),210);setTimeout(()=>tone(784,.25,.16),420)}return played}
- Object.entries(ids).forEach(([k,id])=>{const el=$("#"+id);if(el){el.checked=!!prefs[k];el.addEventListener("change",()=>{prefs[k]=el.checked;persist();if(k==="reduced")document.documentElement.classList.toggle("reduce-motion",prefs.reduced);if(k==="sound"&&prefs.sound)chime()})}});
+ function getAudio(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!audio)audio=new C({latencyHint:"interactive"});return audio}
+ function unlockAudio(){if(!prefs.sound)return false;try{const ctx=getAudio();if(!ctx)return false;const p=ctx.state==="running"?Promise.resolve():ctx.resume();return p.then(()=>ctx.state==="running").catch(()=>false)}catch(e){return false}}
+ // Resume directly during a real user gesture, as required by Android Chrome.
+ ["pointerdown","touchstart","keydown"].forEach(type=>document.addEventListener(type,()=>{if(prefs.sound)unlockAudio()},{capture:true,passive:true,once:type==="keydown"}));
+ async function tone(freq=660,duration=.22,volume=.28){
+  if(!prefs.sound)return false;
+  try{
+   const ctx=getAudio();if(!ctx)return false;
+   if(ctx.state!=="running")await ctx.resume();
+   if(ctx.state!=="running")return false;
+   const now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type="sine";osc.frequency.setValueAtTime(freq,now);
+   gain.gain.cancelScheduledValues(now);gain.gain.setValueAtTime(.0001,now);
+   gain.gain.linearRampToValueAtTime(volume,now+.035);
+   gain.gain.setValueAtTime(volume,now+Math.max(.06,duration-.06));
+   gain.gain.linearRampToValueAtTime(.0001,now+duration);
+   osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.02);
+   return true;
+  }catch(e){console.warn("Command Centre audio:",e);return false}
+ }
+ async function chime(){const first=await tone(440,.48,.32);if(first){setTimeout(()=>tone(554,.42,.32),520);setTimeout(()=>tone(659,.58,.32),990)}return first}
+ Object.entries(ids).forEach(([k,id])=>{const el=$("#"+id);if(el){el.checked=!!prefs[k];el.addEventListener("change",()=>{prefs[k]=el.checked;persist();if(k==="reduced")document.documentElement.classList.toggle("reduce-motion",prefs.reduced);if(k==="sound"&&prefs.sound){unlockAudio();setTimeout(chime,80)}})}});
  document.documentElement.classList.toggle("reduce-motion",prefs.reduced);
  function burst(id){if(!prefs.visual||prefs.reduced)return;const input=Array.from(document.querySelectorAll(".task input[type=checkbox]")).find(x=>x.getAttribute("onchange")?.includes(id));const row=input?.closest(".task");if(!row)return;row.classList.remove("completing");void row.offsetWidth;row.classList.add("completing");const b=document.createElement("span");b.className="completion-burst";row.appendChild(b);for(let i=0;i<12;i++){const p=document.createElement("i"),a=2*Math.PI*i/12,d=22+(i%3)*7;p.style.setProperty("--dx",Math.cos(a)*d+"px");p.style.setProperty("--dy",Math.sin(a)*d+"px");p.style.setProperty("--burst-color",["#c4a46a","#8ea98e","#e9d6a5","#d88b7d"][i%4]);b.appendChild(p)}setTimeout(()=>b.remove(),700);setTimeout(()=>row.classList.remove("completing"),500)}
  window.ccTaskFeedback=function(id){burst(id);chime();if(prefs.haptic&&navigator.vibrate)navigator.vibrate(24)};
- $("#testEffects")?.addEventListener("click",async()=>{const ok=await chime();const b=$("#testEffects");if(prefs.visual&&!prefs.reduced){b.classList.remove("tap-flash");void b.offsetWidth;b.classList.add("tap-flash")}if(prefs.haptic&&navigator.vibrate)navigator.vibrate(18);$("#effectsStatus").textContent=ok===false?"Audio could not start. Check media volume and try Chrome.":"You should hear three loud ascending notes.";setTimeout(()=>$("#effectsStatus").textContent="",2500)});
- document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.id==="testEffects"||b.classList.contains("tab"))return;if(prefs.sound)tone(520,.06,.055)},{passive:true});
-})();
+ $("#testEffects")?.addEventListener("click",async()=>{
+  const ctx=getAudio();let ok=false;
+  try{if(ctx&&ctx.state!=="running")await ctx.resume();ok=await tone(660,.8,.38)}catch(e){}
+  if(ok){setTimeout(()=>tone(880,.55,.38),900)}
+  const b=$("#testEffects");if(prefs.visual&&!prefs.reduced){b.classList.remove("tap-flash");void b.offsetWidth;b.classList.add("tap-flash")}
+  if(prefs.haptic&&navigator.vibrate)navigator.vibrate(18);
+  const status=$("#effectsStatus");if(status)status.textContent=!ctx?"This browser does not support Web Audio.":ok?"Test tone sent. If silent, Android media volume or audio routing is blocking browser audio.":"Audio could not start ("+ctx.state+").";
+ });
+ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.id==="testEffects"||b.classList.contains("tab"))return;if(prefs.sound)tone(520,.09,.09)},{passive:true});
+})();;
