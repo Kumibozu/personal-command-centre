@@ -30,7 +30,7 @@
     .metric{font-size:21px;font-weight:700;margin-top:3px}
     .section-head{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px}
     .row{display:flex;align-items:center;gap:11px}.between{justify-content:space-between}
-    .task{display:flex;align-items:flex-start;gap:11px;padding:12px 0;border-bottom:1px solid #2b362e}.task:last-child{border-bottom:0;padding-bottom:0}
+    .task{display:flex;align-items:flex-start;gap:11px;padding:12px 0;border-bottom:1px solid #2b362e}.task:last-child{border-bottom:0;padding-bottom:0}.taskbody{flex:1;min-width:0}.taskactions{display:flex;gap:4px;flex:none}.compact{padding:6px 8px;font-size:12px}.tasknotes{margin-top:5px;white-space:pre-wrap}.late{color:var(--danger)}.day-picker{display:flex;gap:6px;flex-wrap:wrap}.day-option{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:7px;margin:0}.project-card{padding:14px 0;border-bottom:1px solid var(--line)}.project-card:last-child{border:0}.project-steps{margin:10px 0}.project-step{display:flex;align-items:center;gap:9px;margin:8px 0;color:var(--text)}.project-step input{width:18px;height:18px;accent-color:var(--accent)}.strike{text-decoration:line-through;color:var(--muted)}.history-row{padding:9px 0;border-bottom:1px solid var(--line)}.saving-row{margin:12px 0}
     .task input[type=checkbox]{appearance:none;width:21px;height:21px;flex:none;border:1.5px solid #68766b;border-radius:7px;margin:1px 0 0;background:#111813}
     .task input:checked{background:var(--accent);border-color:var(--accent)}.task input:checked:after{content:"✓";display:block;text-align:center;color:#171b16;font-weight:900;line-height:19px}
     .task.done .taskname{text-decoration:line-through;color:#7f8b81}.taskname{font-weight:550}.taskmeta{font-size:11px;color:var(--muted);margin-top:2px}
@@ -61,7 +61,7 @@
     <div class="date" id="todayDate"></div>
   </header>
   <nav class="tabs" aria-label="Main navigation">
-    <button class="tab active" data-view="home">Home</button><button class="tab" data-view="schedule">Schedule</button><button class="tab" data-view="tasks">Tasks</button><button class="tab" data-view="projects">Projects</button><button class="tab" data-view="settings">Settings</button>
+    <button class="tab active" data-view="home">Home</button><button class="tab" data-view="schedule">Schedule</button><button class="tab" data-view="tasks">Tasks</button><button class="tab" data-view="projects">Projects</button><button class="tab" data-view="progress">Progress</button><button class="tab" data-view="settings">Settings</button>
   </nav>
   <main>
     <section class="view active" id="home">
@@ -79,7 +79,7 @@
       <div class="card" id="upcoming"></div>
     </section>
     <section class="view" id="schedule">
-      <div class="section-head"><h2>Daily rhythm</h2><button class="btn" id="editRoutine">Edit routine</button></div>
+      <div class="section-head"><h2>Daily rhythm</h2><button class="btn" id="editRoutine">＋ Add routine item</button></div>
       <div class="notice">Your routine is a working template, not a rigid timetable. Adjust the times to match your actual work and gym days.</div>
       <div class="card" id="routineList"></div>
       <div class="section-head"><h2>Weekly training split</h2></div>
@@ -94,6 +94,7 @@
       <div class="section-head"><h2>Projects & goals</h2><button class="btn primary" id="addProject">＋ New project</button></div>
       <div class="card" id="projectList"></div>
     </section>
+    <section class="view" id="progress"><div class="section-head"><h2>Progress & history</h2><span class="small">Last 7 days</span></div><div id="progressStats"></div><div class="section-head"><h2>Training schedule</h2></div><div id="gymStats"></div></section>
     <section class="view" id="settings">
       <div class="section-head"><h2>Settings & privacy</h2></div>
       <div class="card">
@@ -104,6 +105,7 @@
         <div class="btnrow" style="margin-top:12px"><button class="btn primary" id="saveReminders">Save reminders</button><button class="btn" id="requestNotifications">Allow notifications</button></div>
         <p class="small" id="notificationStatus" style="margin-top:10px"></p>
       </div>
+      <div class="card"><h3>Savings goals</h3><p class="small">Track your house deposit and emergency fund locally. These figures are not connected to your bank.</p><div class="formrow"><div><label for="houseTarget">House deposit target ($)</label><input class="field" id="houseTarget" type="number" min="0"></div><div><label for="houseSaved">House savings ($)</label><input class="field" id="houseSaved" type="number" min="0"></div><div><label for="emergencyTarget">Emergency fund target ($)</label><input class="field" id="emergencyTarget" type="number" min="0"></div><div><label for="emergencySaved">Emergency savings ($)</label><input class="field" id="emergencySaved" type="number" min="0"></div></div><button class="btn primary" id="saveSavings" style="margin-top:12px">Save savings goals</button><div id="savingsOverview" style="margin-top:14px"></div></div>
       <div class="card">
         <h3>Private on this phone</h3><p class="small">Tasks, completions, projects and settings are stored in this browser on this device. They are not uploaded to an account or synchronised. Clearing browser/site data can erase them.</p>
         <div class="btnrow"><button class="btn" id="exportData">Export backup</button><button class="btn" id="importData">Import backup</button><button class="btn danger" id="resetData">Reset all data</button></div>
@@ -113,7 +115,7 @@
         <h3>Install this app</h3><p class="small">Once hosted on a secure website, use Chrome's menu → “Add to Home screen” or “Install app”. Open it from the new home-screen icon for an app-like experience.</p>
         <p class="small">Offline support is available after the first successful load. Browser notification support is not equivalent to an alarm clock and may be restricted by Android battery settings.</p>
       </div>
-      <div class="bottom-note">Version 1.0 · Private local storage · Australia/Brisbane</div>
+      <div class="bottom-note">Version 2.0 · Private local storage · Australia/Brisbane</div>
     </section>
   </main>
 </div>
