@@ -49,7 +49,7 @@ function taskHTML(t){const due=safeDate(t.dueDate),late=due&&t.dueDate<dayKey()&
 function routineHTML(r,edit=false){return '<div class="routine-item"><div class="routine-time">'+esc(r.time)+'</div><div style="flex:1"><strong>'+esc(r.title)+'</strong><div class="small">'+esc(r.detail)+'</div><div class="taskmeta">'+(r.days||DAYS.map((_,i)=>i)).map(i=>DAYS[i]).join(" · ")+'</div></div>'+(edit?'<button class="btn ghost compact" onclick="editRoutine(\''+esc(r.id)+'\')">Edit</button>':"")+'</div>'}
 function showView(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===v));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===v));if(v==="progress")renderProgress()}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
-$("#taskFilter").addEventListener("change",render);
+$("#taskFilter").addEventListener("change",render);$("#priorityFilter").addEventListener("change",render);
 function openModal(title,html){$("#modalTitle").textContent=title;$("#modalBody").innerHTML=html;$("#modal").classList.add("open")}
 function closeModal(){$("#modal").classList.remove("open")}
 $("#closeModal").onclick=closeModal;$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
