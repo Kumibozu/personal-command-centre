@@ -496,7 +496,8 @@ initCommandCentreV3();
   const tx=$p("#vFinHistory");if(tx){tx.querySelectorAll("[data-del-tx]").forEach(b=>{const edit=document.createElement("button");edit.className="dash-action";edit.textContent="Edit";edit.onclick=()=>editTransaction(b.dataset.delTx);b.parentNode.insertBefore(edit,b)});}
   const meals=$p("#vMealList");if(meals){meals.querySelectorAll("[data-del-meal]").forEach(b=>{const edit=document.createElement("button");edit.className="dash-action";edit.textContent="Edit";edit.onclick=()=>editMeal(b.dataset.delMeal);b.parentNode.insertBefore(edit,b)});}
  }
- const prevShow=showView;showView=function(v){prevShow(v);bindRecordEditors()};
+ const baseGymInsights=drawGymInsights;drawGymInsights=function(){baseGymInsights();const plot=$p("#bodyWeightTrend");if(plot){const vals=(data.bodyWeightHistory||[]).slice(-7);if(vals.length){const min=Math.min(...vals.map(x=>x.weight)),max=Math.max(...vals.map(x=>x.weight)),range=Math.max(1,max-min);plot.innerHTML='<div class="chart-bars">'+vals.map(x=>'<div class="chart-bar" style="height:'+Math.max(12,25+(x.weight-min)/range*65)+'%"><span>'+esc(x.date.slice(5))+'</span></div>').join("")+'</div><div class="small">Body weight history, kg: '+vals.map(x=>x.weight).join(" · ")+'</div>'}}};
+const prevShow=showView;showView=function(v){prevShow(v);bindRecordEditors()};
  const prevRender=render;render=function(){prevRender();bindRecordEditors()};
  // Add a compact actual body-weight plot; measurements remain manually entered.
  const plot=$p("#bodyWeightTrend");
