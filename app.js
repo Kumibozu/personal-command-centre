@@ -488,7 +488,7 @@ initCommandCentreV3();
   $p("#emSave").onclick=()=>{const name=$p("#emName").value.trim();if(!name)return alert("Enter a meal name.");Object.assign(m,{name,kcal:+$p("#emKcal").value||0,protein:+$p("#emProtein").value||0,carbs:+$p("#emCarbs").value||0,fat:+$p("#emFat").value||0,ingredients:$p("#emIngredients").value});if(save())closeModal()};
  }
  const priorSave=save;
- save=function(){priorSave();};
+ save=function(){priorSave();bindRecordEditors();};
  const priorHistory=window.__ccNoop;
  // Attach edit handlers after the current history renderer has rebuilt its rows.
  const baseEnhance=window.__ccHistoryRenderer;
