@@ -109,7 +109,13 @@ function renderGym(){
  const host=$("#gymContent");if(!host)return;
  const day=new Date().getDay(),split=gymSplitForDay(day),dayPlan=gymSchedule()[day],mode=gymModes[data.gymMode||"hypertrophy"];
  const dayName=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][day];
- if(split==="rest"){const next=[1,2,4,6].find((d)=>d>day)??1;const nextSplit=gymSplitForDay(next);host.innerHTML='<div class="card"><div class="eyebrow">'+dayName+'</div><h2>Recovery day</h2><p class="small">No gym session is scheduled today. Your next session is '+["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][next]+': '+gymProgram[nextSplit].title+'.</p><button class="btn" onclick="showView(\'schedule\')">View weekly schedule</button></div>';return}
+ if(split==="rest"){
+ let next=null;
+ for(let offset=1;offset<=7;offset++){const candidate=(day+offset)%7;if(gymSplitForDay(candidate)!=="rest"){next=candidate;break}}
+ const nextText=next===null?"No workout is assigned this week yet.":"Your next session is "+["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][next]+": "+gymDayLabel(gymSchedule()[next])+".";
+ host.innerHTML='<div class="card"><div class="eyebrow">'+dayName+'</div><h2>Recovery day</h2><p class="small">No gym session is scheduled today. '+nextText+'</p><button class="btn" onclick="showView(\'schedule\')">Edit weekly schedule</button></div>';
+ return;
+ }
  const plan=gymProgram[split],log=gymLog(),total=plan.exercises.length*mode.sets+plan.warm.length+plan.cool.length;
  const done=plan.exercises.reduce((n,_,i)=>n+(log.exercise[String(i)]||[]).filter(Boolean).length,0)+(log.warm||[]).length+(log.cool||[]).length;
  host.innerHTML='<div class="gym-day-hero"><div><div class="eyebrow">'+dayName+' · '+plan.title+'</div><div class="gym-completion">'+done+' / '+total+' checks complete</div><div class="progress"><span style="width:'+Math.round(done/total*100)+'%"></span></div></div><span class="pill">'+Math.round(done/total*100)+'%</span></div>'+
