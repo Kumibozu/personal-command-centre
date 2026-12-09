@@ -294,7 +294,7 @@ initCommandCentreV3();
   });
  }
  $q("#quickAdd").addEventListener("click",quickAdd);
- function dueTasks(){return data.tasks.filter(t=>t.dueDate&&!isDone(t)&&t.dueDate>=dayKey()).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,4)}
+ function dueTasks(){return data.tasks.filter(t=>t.dueDate&&!isDone(t)).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,4)}
  function habitStats(){
   const today=data.habitLog[dayKey()]||{},done=data.habits.filter(h=>today[h.id]).length;
   let streak=0;for(let i=0;i<365;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dayKey(d),log=data.habitLog[k]||{};if(data.habits.length&&data.habits.every(h=>log[h.id]))streak++;else if(i===0)continue;else break}
@@ -464,4 +464,42 @@ initCommandCentreV3();
  const prevShow=showView;
  showView=function(v){prevShow(v);eventHistory();drawRecipes()};
  eventHistory();recipePanel();drawRecipes();
+})();
+
+
+/* Final polish: visible project metadata, edit existing records, and simple trends */
+(function(){
+ const $p=s=>document.querySelector(s);
+ renderProjects=function(){
+  const host=$p("#projectList");if(!host)return;
+  host.innerHTML=data.projects.length?data.projects.map(p=>{
+   const done=(p.tasks||[]).filter(t=>t.done).length,total=(p.tasks||[]).length,progress=total?Math.round(done/total*100):0;
+   return '<div class="project-card"><div class="row between"><strong>'+esc(p.name)+'</strong><span class="pill">'+esc(p.status||"Active")+'</span></div><div class="taskmeta">'+esc(p.description||"")+'</div><div class="small">Priority: '+esc(p.priority||"Normal")+(p.dueDate?' · Target: '+esc(p.dueDate):"")+'</div>'+(p.link?'<div class="small"><a href="'+esc(p.link)+'" target="_blank" rel="noopener" style="color:var(--accent)">Open project reference</a></div>':"")+'<div class="progress"><span style="width:'+progress+'%"></span></div><div class="small">'+done+' of '+total+' project steps complete</div>'+(total?'<div class="project-steps">'+p.tasks.map(t=>'<label class="project-step"><input type="checkbox" '+(t.done?"checked":"")+' onchange="toggleProjectTask(\''+p.id+'\',\''+t.id+'\',this.checked)"><span class="'+(t.done?"strike":"")+'">'+esc(t.title)+'</span></label>').join("")+'</div>':"")+'<button class="btn ghost compact" onclick="editProject(\''+p.id+'\')">Edit project</button></div>';
+  }).join(""):'<div class="empty">No projects yet.</div>';
+ };
+ function editTransaction(id){
+  const t=data.financeLog.find(x=>x.id===id);if(!t)return;
+  openModal("Edit transaction",'<label>Type</label><select class="field" id="txType">'+["income","expense","saving"].map(v=>'<option '+(t.type===v?"selected":"")+'>'+v+'</option>').join("")+'</select><label>Amount</label><input class="field" id="txAmount" type="number" value="'+t.amount+'"><label>Description</label><input class="field" id="txDesc" value="'+esc(t.description)+'"><label>Date</label><input class="field" id="txDate" type="date" value="'+esc(t.date)+'"><button class="btn primary" id="txSave">Save changes</button>');
+  $p("#txSave").onclick=()=>{const amount=+$p("#txAmount").value,description=$p("#txDesc").value.trim();if(amount<=0||!description)return alert("Enter a valid amount and description.");Object.assign(t,{type:$p("#txType").value,amount,description,date:$p("#txDate").value||dayKey()});if(save())closeModal()};
+ }
+ function editMeal(id){
+  const m=data.mealLog.find(x=>x.id===id);if(!m)return;
+  openModal("Edit meal",'<label>Meal name</label><input class="field" id="emName" value="'+esc(m.name)+'"><div class="formrow"><div><label>Calories</label><input class="field" id="emKcal" type="number" value="'+(m.kcal||0)+'"></div><div><label>Protein</label><input class="field" id="emProtein" type="number" value="'+(m.protein||0)+'"></div><div><label>Carbs</label><input class="field" id="emCarbs" type="number" value="'+(m.carbs||0)+'"></div><div><label>Fat</label><input class="field" id="emFat" type="number" value="'+(m.fat||0)+'"></div></div><label>Ingredients</label><textarea class="field" id="emIngredients">'+esc(m.ingredients||"")+'</textarea><button class="btn primary" id="emSave">Save changes</button>');
+  $p("#emSave").onclick=()=>{const name=$p("#emName").value.trim();if(!name)return alert("Enter a meal name.");Object.assign(m,{name,kcal:+$p("#emKcal").value||0,protein:+$p("#emProtein").value||0,carbs:+$p("#emCarbs").value||0,fat:+$p("#emFat").value||0,ingredients:$p("#emIngredients").value});if(save())closeModal()};
+ }
+ const priorSave=save;
+ save=function(){priorSave();};
+ const priorHistory=window.__ccNoop;
+ // Attach edit handlers after the current history renderer has rebuilt its rows.
+ const baseEnhance=window.__ccHistoryRenderer;
+ function bindRecordEditors(){
+  const tx=$p("#vFinHistory");if(tx){tx.querySelectorAll("[data-del-tx]").forEach(b=>{const edit=document.createElement("button");edit.className="dash-action";edit.textContent="Edit";edit.onclick=()=>editTransaction(b.dataset.delTx);b.parentNode.insertBefore(edit,b)});}
+  const meals=$p("#vMealList");if(meals){meals.querySelectorAll("[data-del-meal]").forEach(b=>{const edit=document.createElement("button");edit.className="dash-action";edit.textContent="Edit";edit.onclick=()=>editMeal(b.dataset.delMeal);b.parentNode.insertBefore(edit,b)});}
+ }
+ const prevShow=showView;showView=function(v){prevShow(v);bindRecordEditors()};
+ const prevRender=render;render=function(){prevRender();bindRecordEditors()};
+ // Add a compact actual body-weight plot; measurements remain manually entered.
+ const plot=$p("#bodyWeightTrend");
+ if(plot){const vals=(data.bodyWeightHistory||[]).slice(-7);if(vals.length){const min=Math.min(...vals.map(x=>x.weight)),max=Math.max(...vals.map(x=>x.weight)),range=Math.max(1,max-min);plot.innerHTML='<div class="chart-bars">'+vals.map(x=>'<div class="chart-bar" style="height:'+Math.max(12,25+(x.weight-min)/range*65)+'%"><span>'+esc(x.date.slice(5))+'</span></div>').join("")+'</div><div class="small">Body weight history, kg: '+vals.map(x=>x.weight).join(" · ")+'</div>'}}
+ bindRecordEditors();
 })();
