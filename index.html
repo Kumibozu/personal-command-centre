@@ -91,7 +91,7 @@ button,.tab,.more-link{transition:transform .13s ease,filter .13s ease,backgroun
 <div class="shell">
   <header>
     <div><div class="eyebrow">Personal operating system</div><h1>Command Centre</h1></div>
-    <div class="header-meta"><div class="date" id="todayDate"></div><span class="version-tag">v2.4</span></div>
+    <div class="header-meta"><div class="date" id="todayDate"></div><span class="version-tag">v2.5</span></div>
   </header>
   <nav class="tabs bottom-nav" aria-label="Main navigation"><button class="tab active" data-view="home"><span class="nav-icon">⌂</span><span>Home</span></button><button class="tab" data-view="planner"><span class="nav-icon">▦</span><span>Planner</span></button><button class="tab" data-view="tasks"><span class="nav-icon">✓</span><span>Tasks</span></button><button class="tab" data-view="gym"><span class="nav-icon">▤</span><span>Gym</span></button><button class="tab" data-view="more"><span class="nav-icon">•••</span><span>More</span></button></nav>
   <main>
@@ -146,14 +146,17 @@ button,.tab,.more-link{transition:transform .13s ease,filter .13s ease,backgroun
 <div class="card"><h3>Savings goals</h3><p class="small">Track your house deposit and emergency fund locally. These figures are not connected to your bank.</p><div class="formrow"><div><label for="houseTarget">House deposit target ($)</label><input class="field" id="houseTarget" type="number" min="0"></div><div><label for="houseSaved">House savings ($)</label><input class="field" id="houseSaved" type="number" min="0"></div><div><label for="emergencyTarget">Emergency fund target ($)</label><input class="field" id="emergencyTarget" type="number" min="0"></div><div><label for="emergencySaved">Emergency savings ($)</label><input class="field" id="emergencySaved" type="number" min="0"></div></div><button class="btn primary" id="saveSavings" style="margin-top:12px">Save savings goals</button><div id="savingsOverview" style="margin-top:14px"></div></div>
       <div class="card">
         <h3>Private on this phone</h3><p class="small">Tasks, completions, projects and settings are stored in this browser on this device. They are not uploaded to an account or synchronised. Clearing browser/site data can erase them.</p>
-        <div class="btnrow"><button class="btn" id="exportData">Export backup</button><button class="btn" id="importData">Import backup</button><button class="btn danger" id="resetData">Reset all data</button></div>
-        <input type="file" id="importFile" accept="application/json" hidden>
+        <div class="btnrow"><button class="btn" id="exportData">Export backup</button><button class="btn" id="importData">Choose backup file</button><button class="btn danger" id="resetData">Reset all data</button></div>
+        <p class="small">If Android's file picker does not show your backup, open the backup as text, copy its complete contents and paste them below.</p>
+        <textarea class="field" id="pasteBackup" rows="4" placeholder="Paste backup JSON here…"></textarea>
+        <button class="btn" id="importPastedBackup" style="margin-top:8px">Import pasted backup</button>
+        <input type="file" id="importFile" accept="*/*,.json,application/json,text/plain" hidden>
       </div>
       <div class="card">
         <h3>Install this app</h3><p class="small">Once hosted on a secure website, use Chrome's menu → “Add to Home screen” or “Install app”. Open it from the new home-screen icon for an app-like experience.</p>
         <p class="small">Offline support is available after the first successful load. Browser notification support is not equivalent to an alarm clock and may be restricted by Android battery settings.</p>
       </div>
-      <div class="bottom-note">Version 2.4 · Private local storage · Australia/Brisbane</div>
+      <div class="bottom-note">Version 2.5 · Private local storage · Australia/Brisbane</div>
     </section>
   <section class="view" id="planner"><h2>Weekly planner</h2><button class="btn primary" id="addEvent">+ Add event</button><div class="card"><div class="row between"><button class="btn" id="prevWeek">‹</button><strong id="weekTitle"></strong><button class="btn" id="nextWeek">›</button></div><div id="weekDays" class="week-grid"></div></div><div class="card"><h3>Upcoming commitments</h3><div id="eventList"></div></div></section>
   <section class="view" id="finance"><h2>Finance and savings</h2><div class="grid2" id="financeStats"></div><div class="card"><h3>House and emergency funds</h3><input class="field" id="vHouseTarget" type="number" placeholder="House target"><input class="field" id="vHouseSaved" type="number" placeholder="House saved"><input class="field" id="vEmergencyTarget" type="number" placeholder="Emergency target"><input class="field" id="vEmergencySaved" type="number" placeholder="Emergency saved"><button class="btn primary" id="vSaveFunds">Save goals</button><div id="fundProgress"></div></div><div class="card"><h3>Transactions</h3><select class="field" id="vFinType"><option value="income">Income</option><option value="expense">Expense</option><option value="saving">Savings contribution</option></select><input class="field" id="vFinAmount" type="number" placeholder="Amount"><input class="field" id="vFinDesc" placeholder="Description"><input class="field" id="vFinDate" type="date"><button class="btn primary" id="vFinAdd">Add transaction</button><div id="vFinHistory"></div></div></section>
