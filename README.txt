@@ -1,37 +1,23 @@
-PERSONAL COMMAND CENTRE — SETUP
+PERSONAL COMMAND CENTRE 2.0
 
-WHAT'S INCLUDED
-- Mobile-first installable web app (PWA)
-- Private local storage in the browser on this device
-- Daily routine editor and weekly gym split
-- Daily recurring checklist, custom tasks and projects
-- Export/import backup
-- Reminder check-ins at editable times
-- Offline cache after first successful load
+UPGRADES
+- Task editing, deletion, priorities, due dates, notes and recurring days
+- Project steps with completion tracking and progress
+- Routine item creation, editing, deletion and day-specific schedules
+- Seven-day task completion history
+- House deposit and emergency savings goal tracking
+- Safer backup import/export and storage error handling
+- Reminder catch-up when the app is reopened
+- Updated service-worker cache and install metadata
 
-IMPORTANT
-This ZIP is the website/app files. To install it as a PWA, it must first be hosted at an HTTPS address.
-The app does not sync data to an account. Data stays in this browser on this phone.
-If you clear Chrome/site data, uninstall/reset the browser, or lose the phone, local data may be lost.
-Export backups periodically.
+DATA AND COMPATIBILITY
+Existing v1 localStorage data is migrated automatically. Your tasks, routine, projects and settings remain in this browser on this device. No cloud sync or account is used. Export a backup before clearing browser data or switching devices.
 
-FREE HOSTING OPTION: GITHUB PAGES
-1. Create/sign in to a GitHub account.
-2. Create a new public repository, e.g. personal-command-centre.
-3. Upload all files from this ZIP to the repository root (not the ZIP itself).
-4. In the repository, open Settings -> Pages.
-5. Under Build and deployment, choose Deploy from a branch; select main and /(root), then Save.
-6. Wait for GitHub Pages to publish. Your site will have an address like https://YOUR-USERNAME.github.io/personal-command-centre/
-7. Open that address in Chrome on your Motorola G84.
-8. Chrome menu (three dots) -> Install app or Add to Home screen.
-
-NOTIFICATIONS
-- Open the installed app, go to Settings, tap Allow notifications, then enable/save reminder checks.
-- Reminder checks are approximate browser notifications, not guaranteed alarms. Android may suspend background work.
-- For best reliability, exempt Chrome/the installed app from aggressive battery restrictions and open the app at least once a day.
-- Exact-time alarms require a native Android app or a dedicated reminder/alarm service.
+REMINDERS
+Browser notifications are best-effort. Android may suspend background pages and delay or prevent delivery. They are not guaranteed alarms. Reopen the app to process reminder times missed while it was suspended.
 
 PRIVACY
-- No analytics, tracking, login, or remote database is included.
-- Your routine, tasks, completions, projects and preferences are stored in localStorage.
-- The public website contains only the app code. Your personal entries are not published or sent to the host.
+The public repository contains application source code only. Entries you create in the app are stored in localStorage and are not uploaded to GitHub. localStorage is not encrypted. Do not store passwords, account numbers or highly sensitive information.
+
+INSTALL
+Host the repository with GitHub Pages over HTTPS. Open the Pages URL in Chrome and use the browser menu to install/add to home screen. After an update, fully close and reopen the installed app; if an older version remains, reload once more.
