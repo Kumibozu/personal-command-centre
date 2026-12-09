@@ -258,6 +258,8 @@ $("#vHabitAdd").onclick=()=>{const name=prompt("Habit name");if(name)data.habits
 $("#vNoteAdd").onclick=()=>{const title=$("#vNoteTitle").value.trim(),body=$("#vNoteBody").value.trim();if(!title&&!body)return;data.notesV3.push({id:uid(),title:title||"Note",body});save()};
 $("#vSearch").oninput=()=>{const q=$("#vSearch").value.toLowerCase();const all=[...data.tasks.map(x=>"Task: "+x.title),...data.projects.map(x=>"Project: "+x.name),...data.routine.map(x=>"Routine: "+x.title),...data.notesV3.map(x=>"Note: "+x.title+" "+x.body)];$("#vSearchResults").innerHTML=all.filter(x=>x.toLowerCase().includes(q)).map(x=>"<p>"+esc(x)+"</p>").join("")};
 $("#moreToggle").onclick=()=>$("#moreMenu").classList.toggle("open");
+const priorSaveV3=save;save=function(){priorSaveV3();draw()};
+const priorShowV3=showView;showView=function(v){priorShowV3(v);draw()};
 draw();
 }
 initCommandCentreV3();
