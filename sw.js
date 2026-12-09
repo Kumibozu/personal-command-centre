@@ -1,4 +1,4 @@
-const CACHE="command-centre-v15";
+const CACHE="command-centre-v16";
 const ASSETS=["./","./index.html","./app.js","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));self.skipWaiting()});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("command-centre-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
