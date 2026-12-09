@@ -260,6 +260,11 @@ $("#vSearch").oninput=()=>{const q=$("#vSearch").value.toLowerCase();const all=[
 $("#moreToggle").onclick=()=>$("#moreMenu").classList.toggle("open");
 const priorSaveV3=save;save=function(){priorSaveV3();draw()};
 const priorShowV3=showView;showView=function(v){priorShowV3(v);draw()};
+if(!Array.isArray(data.exerciseHistory))data.exerciseHistory=[];
+if(!Array.isArray(data.bodyWeightHistory))data.bodyWeightHistory=[];
+function drawExerciseHistory(){const host=$("#vExerciseHistory");host.innerHTML="";data.exerciseHistory.slice(-12).reverse().forEach(x=>{const p=document.createElement("p");p.textContent=x.date+" · "+x.name+" · "+x.weight+" kg × "+x.reps+" reps";host.appendChild(p)});if(data.bodyWeightHistory.length){const b=data.bodyWeightHistory[data.bodyWeightHistory.length-1];const p=document.createElement("p");p.textContent="Latest body weight: "+b.weight+" kg ("+b.date+")";host.appendChild(p)}}
+$("#vLogExercise").onclick=()=>{const name=$("#vExerciseName").value.trim(),weight=+$("#vExerciseWeight").value,reps=+$("#vExerciseReps").value,bw=+$("#vBodyWeight").value;if(!name||weight<0||reps<=0)return alert("Enter an exercise, weight and reps.");data.exerciseHistory.push({id:uid(),name,weight,reps,date:dayKey()});if(bw>0)data.bodyWeightHistory.push({date:dayKey(),weight:bw});save();drawExerciseHistory()};
+drawExerciseHistory();
 draw();
 }
 initCommandCentreV3();
