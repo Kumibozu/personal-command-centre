@@ -43,7 +43,7 @@ function save(){if(persist())render()}
 function dayKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function todayTasks(){const dow=new Date().getDay();return data.tasks.filter(t=>!t.days||t.days.includes(dow))}
 function isDone(t,date=dayKey()){return !!(t.done&&t.done[date])}
-function setDone(id,v){const t=data.tasks.find(x=>x.id===id);if(!t)return;t.done=t.done||{};if(v)t.done[dayKey()]=true;else delete t.done[dayKey()];if(v&&window.ccTaskFeedback)window.ccTaskFeedback(id);save()}
+function setDone(id,v){const t=data.tasks.find(x=>x.id===id);if(!t)return;t.done=t.done||{};if(v)t.done[dayKey()]=true;else delete t.done[dayKey()];save();if(v&&window.ccTaskFeedback)window.ccTaskFeedback(id)}
 function currentGym(){const d=new Date().getDay(),v=gymSchedule()[d];return [["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d],gymDayLabel(v),gymDayDescription(v)]}
 function greeting(){const h=new Date().getHours();return h<12?"Good morning.":h<18?"Good afternoon.":"Good evening."}
 function fmtDate(){return new Intl.DateTimeFormat("en-AU",{weekday:"short",day:"numeric",month:"short",timeZone:"Australia/Brisbane"}).format(new Date())}
