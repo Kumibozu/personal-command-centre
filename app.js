@@ -513,38 +513,45 @@ const prevShow=showView;showView=function(v){prevShow(v);bindRecordEditors()};
  const ids={sound:"soundEffectsEnabled",visual:"visualEffectsEnabled",haptic:"hapticEffectsEnabled",reduced:"reducedMotionEnabled"};
  const $=s=>document.querySelector(s);let audio=null;
  function persist(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}}
- function getAudio(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!audio)audio=new C({latencyHint:"interactive"});return audio}
- function unlockAudio(){if(!prefs.sound)return false;try{const ctx=getAudio();if(!ctx)return false;const p=ctx.state==="running"?Promise.resolve():ctx.resume();return p.then(()=>ctx.state==="running").catch(()=>false)}catch(e){return false}}
- // Resume directly during a real user gesture, as required by Android Chrome.
- ["pointerdown","touchstart","keydown"].forEach(type=>document.addEventListener(type,()=>{if(prefs.sound)unlockAudio()},{capture:true,passive:true,once:type==="keydown"}));
- async function tone(freq=660,duration=.22,volume=.28){
-  if(!prefs.sound)return false;
-  try{
-   const ctx=getAudio();if(!ctx)return false;
-   if(ctx.state!=="running")await ctx.resume();
-   if(ctx.state!=="running")return false;
-   const now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();
-   osc.type="sine";osc.frequency.setValueAtTime(freq,now);
-   gain.gain.cancelScheduledValues(now);gain.gain.setValueAtTime(.0001,now);
-   gain.gain.linearRampToValueAtTime(volume,now+.035);
-   gain.gain.setValueAtTime(volume,now+Math.max(.06,duration-.06));
-   gain.gain.linearRampToValueAtTime(.0001,now+duration);
-   osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.02);
-   return true;
-  }catch(e){console.warn("Command Centre audio:",e);return false}
+ function getAudio(){
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C)throw new Error("Web Audio is not supported by this browser");
+  if(!audio)audio=new C();
+  return audio;
  }
- async function chime(){const first=await tone(440,.48,.32);if(first){setTimeout(()=>tone(554,.42,.32),520);setTimeout(()=>tone(659,.58,.32),990)}return first}
- Object.entries(ids).forEach(([k,id])=>{const el=$("#"+id);if(el){el.checked=!!prefs[k];el.addEventListener("change",()=>{prefs[k]=el.checked;persist();if(k==="reduced")document.documentElement.classList.toggle("reduce-motion",prefs.reduced);if(k==="sound"&&prefs.sound){unlockAudio();setTimeout(chime,80)}})}});
+ async function tone(freq=660,duration=.35,volume=.35){
+  if(!prefs.sound)throw new Error("Sound effects are switched off in Settings");
+  const ctx=getAudio();
+  if(ctx.state!=="running")await ctx.resume();
+  if(ctx.state!=="running")throw new Error("Audio context did not start (state: "+ctx.state+")");
+  const now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type="sine";osc.frequency.setValueAtTime(freq,now);
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.linearRampToValueAtTime(volume,now+.04);
+  gain.gain.setValueAtTime(volume,now+Math.max(.08,duration-.07));
+  gain.gain.linearRampToValueAtTime(.0001,now+duration);
+  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.03);
+  return ctx;
+ }
+ async function chime(){try{await tone(440,.35,.3);setTimeout(()=>tone(554,.35,.3).catch(()=>{}),420);setTimeout(()=>tone(659,.45,.3).catch(()=>{}),850)}catch(e){console.warn("Command Centre sound:",e)}}
+ Object.entries(ids).forEach(([k,id])=>{const el=$("#"+id);if(el){el.checked=!!prefs[k];el.addEventListener("change",()=>{prefs[k]=el.checked;persist();if(k==="reduced")document.documentElement.classList.toggle("reduce-motion",prefs.reduced);if(k==="sound"&&prefs.sound)chime()})}});
  document.documentElement.classList.toggle("reduce-motion",prefs.reduced);
- function burst(id){if(!prefs.visual||prefs.reduced)return;const input=Array.from(document.querySelectorAll(".task input[type=checkbox]")).find(x=>x.getAttribute("onchange")?.includes(id));const row=input?.closest(".task");if(!row)return;row.classList.remove("completing");void row.offsetWidth;row.classList.add("completing");const b=document.createElement("span");b.className="completion-burst";row.appendChild(b);for(let i=0;i<12;i++){const p=document.createElement("i"),a=2*Math.PI*i/12,d=22+(i%3)*7;p.style.setProperty("--dx",Math.cos(a)*d+"px");p.style.setProperty("--dy",Math.sin(a)*d+"px");p.style.setProperty("--burst-color",["#c4a46a","#8ea98e","#e9d6a5","#d88b7d"][i%4]);b.appendChild(p)}setTimeout(()=>b.remove(),700);setTimeout(()=>row.classList.remove("completing"),500)}
+ function burst(id){if(!prefs.visual||prefs.reduced)return;const input=Array.from(document.querySelectorAll(".task input[type=checkbox]")).find(x=>x.getAttribute("onchange")?.includes(id));const row=input?.closest(".task");if(!row)return;row.classList.remove("completing");void row.offsetWidth;row.classList.add("completing");const b=document.createElement("span");b.className="completion-burst";row.appendChild(b);for(let i=0;i<12;i++){const p=document.createElement("i"),angle=2*Math.PI*i/12,d=22+(i%3)*7;p.style.setProperty("--dx",Math.cos(angle)*d+"px");p.style.setProperty("--dy",Math.sin(angle)*d+"px");p.style.setProperty("--burst-color",["#c4a46a","#8ea98e","#e9d6a5","#d88b7d"][i%4]);b.appendChild(p)}setTimeout(()=>b.remove(),700);setTimeout(()=>row.classList.remove("completing"),500)}
  window.ccTaskFeedback=function(id){burst(id);chime();if(prefs.haptic&&navigator.vibrate)navigator.vibrate(24)};
- $("#testEffects")?.addEventListener("click",async()=>{
-  const ctx=getAudio();let ok=false;
-  try{if(ctx&&ctx.state!=="running")await ctx.resume();ok=await tone(660,.8,.38)}catch(e){}
-  if(ok){setTimeout(()=>tone(880,.55,.38),900)}
-  const b=$("#testEffects");if(prefs.visual&&!prefs.reduced){b.classList.remove("tap-flash");void b.offsetWidth;b.classList.add("tap-flash")}
+ window.ccPreviewEffects=async function(){
+  const status=$("#effectsStatus"),button=$("#testEffects");
+  if(status)status.textContent="Testing audio…";
+  if(button&&prefs.visual&&!prefs.reduced){button.classList.remove("tap-flash");void button.offsetWidth;button.classList.add("tap-flash")}
   if(prefs.haptic&&navigator.vibrate)navigator.vibrate(18);
-  const status=$("#effectsStatus");if(status)status.textContent=!ctx?"This browser does not support Web Audio.":ok?"Test tone sent. If silent, Android media volume or audio routing is blocking browser audio.":"Audio could not start ("+ctx.state+").";
- });
- document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.id==="testEffects"||b.classList.contains("tab"))return;if(prefs.sound)tone(520,.09,.09)},{passive:true});
-})();;
+  try{
+   await tone(660,.65,.38);
+   if(status)status.textContent="Audio started. A second tone should play shortly.";
+   setTimeout(()=>tone(880,.5,.38).catch(e=>{if(status)status.textContent="Second tone failed: "+e.message}),750);
+  }catch(e){
+   console.error("Preview effects failed:",e);
+   if(status)status.textContent="Sound test failed: "+(e&&e.message?e.message:String(e));
+  }
+ };
+ $("#testEffects")?.addEventListener("click",()=>window.ccPreviewEffects());
+ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.id==="testEffects"||b.classList.contains("tab"))return;if(prefs.sound)tone(520,.09,.09).catch(()=>{})},{passive:true});
+})();
