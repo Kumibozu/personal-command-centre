@@ -1,0 +1,17 @@
+{
+  "name": "Personal Command Centre",
+  "short_name": "Command Centre",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101512",
+  "theme_color": "#111714",
+  "description": "A private daily routine, task and project dashboard.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
