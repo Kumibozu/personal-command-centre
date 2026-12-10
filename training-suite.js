@@ -17,6 +17,7 @@ function init(){
  for(const [k,v] of Object.entries(defaults))if(data[k]===undefined)data[k]=v;
  if(!Array.isArray(data.trainingLibrary)||!data.trainingLibrary.length)data.trainingLibrary=seed;
  if(!data.trainingSettings)data.trainingSettings=defaults.trainingSettings;
+ if(!data.trainingTemplates.length&&typeof gymProgram!=="undefined"){data.trainingTemplates=["upper","lower"].map(k=>({id:id(),name:gymProgram[k].title,exercises:gymProgram[k].exercises.map(n=>({name:n,muscle:"",equipment:"",sets:3}))}));}
 }
 init();
 const save=()=>persist();
@@ -32,7 +33,7 @@ function render(){
  h.innerHTML='<div class="cc-panel"><div class="cc-row"><div><div class="eyebrow">Training log · 4.0</div><h2>Workout tracker</h2><div class="cc-muted">Templates, live set logging, personal records and full workout history.</div></div><span class="cc-pill">'+data.trainingSessions.length+' saved sessions</span></div><div class="cc-actions">'+(active?btn("Resume workout","resume","btn primary"):btn("Start empty workout","start","btn primary"))+btn("New template","new-template")+btn("Exercise library","library")+btn("Measurements","measure")+'</div></div>'+
  (active?activeHtml(active):templatesHtml())+
  '<div class="cc-panel"><div class="cc-row"><h3>Training history</h3>'+btn("Export CSV","export")+'</div>'+historyHtml()+'</div>'+
- '<div class="cc-panel"><h3>Strength records & trends</h3>'+analyticsHtml()+'</div>'+
+ '<div class="cc-panel"><h3>Strength records & trends</h3>'+analyticsHtml()+'</div>'+measurementHtml()+
  '<div class="cc-panel"><h3>Training tools</h3><div class="cc-grid"><div><label class="cc-muted">Bar weight (kg)</label><input class="cc-input" id="trBar" type="number" value="20"></div><div><label class="cc-muted">Target total (kg)</label><input class="cc-input" id="trTarget" type="number" value="60"></div></div><div id="trPlates" class="cc-muted">Plate calculator: enter a target.</div><div class="cc-actions">'+btn("Calculate plates","plates")+' '+btn("Import workout CSV","import")+'</div></div>';
 }
 function templatesHtml(){return '<div class="cc-panel"><div class="cc-row"><h3>Workout templates</h3><span class="cc-muted">Reusable programmes</span></div>'+(data.trainingTemplates.length?data.trainingTemplates.map(t=>'<div class="cc-template"><div class="cc-row"><b>'+esc(t.name)+'</b><span class="cc-pill">'+t.exercises.length+' exercises</span></div><div class="cc-muted">'+t.exercises.map(x=>esc(x.name)+' · '+x.sets+' sets').join(' / ')+'</div><div class="cc-actions">'+btn("Start","template:"+t.id,"btn primary")+btn("Edit","edit-template:"+t.id)+btn("Delete","delete-template:"+t.id)+'</div></div>').join(""):'<p class="cc-muted">No templates yet. Create one and save your usual Upper and Lower sessions.</p>')+'</div>'}
@@ -67,6 +68,7 @@ function measure(){
  if(!Object.keys(values).length)return;data.bodyMeasurements.push({id:id(),date:today(),...values});if(values.weight)data.bodyWeightHistory.push({date:today(),weight:values.weight});save();render();
 }
 function historyHtml(){const s=data.trainingSessions.slice().sort((a,b)=>b.startedAt-a.startedAt).slice(0,12);return s.length?s.map(w=>'<div class="cc-template"><div class="cc-row"><b>'+esc(w.name)+'</b><span class="cc-muted">'+esc(w.date)+' · '+Math.round((w.duration||0)/60)+' min</span></div><div class="cc-muted">'+w.exercises.length+' exercises · '+w.exercises.reduce((n,e)=>n+e.sets.length,0)+' sets · '+Math.round(w.volume||0).toLocaleString("en-AU")+' kg volume</div></div>').join(""):'<p class="cc-muted">Completed workouts will appear here.</p>'}
+function measurementHtml(){const rows=data.bodyMeasurements.slice(-10).reverse();return '<div class="cc-panel"><h3>Body measurements</h3>'+(rows.length?rows.map(x=>'<div class="cc-template"><b>'+esc(x.date)+'</b><div class="cc-muted">'+Object.entries(x).filter(([k])=>!["id","date"].includes(k)).map(([k,v])=>esc(k)+": "+esc(v)).join(" · ")+'</div></div>').join(""):'<p class="cc-muted">No measurements recorded yet.</p>')+'</div>'}
 function analyticsHtml(){
  const all=[];data.trainingSessions.forEach(w=>w.exercises.forEach(e=>e.sets.forEach(s=>{if(s.weight>0&&s.reps>0)all.push({name:e.name,weight:num(s.weight),reps:num(s.reps),date:w.date,est:num(s.weight)*(1+num(s.reps)/30)})})));
  const names=[...new Set(all.map(x=>x.name))];if(!all.length)return '<p class="cc-muted">Log completed sets to build personal records and strength trends.</p>';
